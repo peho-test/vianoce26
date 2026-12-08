@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f2a21">
+<link rel="icon" href="data:,">
+<title>Vianoce 26</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; min-height: 100%;
+    background: radial-gradient(ellipse at 50% 30%, #1f4a3a 0%, #0f2a21 60%, #0a1d17 100%);
+    color: #f6efe2; font-family: Georgia, "Times New Roman", serif; text-align: center; overflow: hidden;
+  }
+  main { position: relative; z-index: 1; padding: 24px 20px; max-width: 30rem; }
+  svg { width: min(46vw, 190px); height: auto; }
+  .cinka { animation: zdvih 1.6s ease-in-out infinite; transform-origin: 80px 161px; }
+  @keyframes zdvih { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+  h1 { font-size: clamp(1.6rem, 6.5vw, 2.4rem); font-weight: 600; margin: 14px 0 10px; }
+  p { font-size: clamp(1.05rem, 4.4vw, 1.3rem); line-height: 1.5; margin: 0; color: #e9dcc4; }
+  .sneh { position: fixed; inset: 0; pointer-events: none; }
+  .sneh i { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .75; animation: pad linear infinite; }
+  @keyframes pad { to { transform: translateY(110vh); } }
+  @media (prefers-reduced-motion: reduce) { .sneh { display: none; } .cinka { animation: none; } }
+</style>
+</head>
+<body>
+<div class="sneh" aria-hidden="true">
+  <i style="left:3%;width:5px;height:5px;animation-duration:9s;animation-delay:-1s"></i>
+  <i style="left:9%;width:7px;height:7px;animation-duration:12s;animation-delay:-6s"></i>
+  <i style="left:15%;width:4px;height:4px;animation-duration:8s;animation-delay:-3s"></i>
+  <i style="left:21%;width:6px;height:6px;animation-duration:11s;animation-delay:-9s"></i>
+  <i style="left:27%;width:5px;height:5px;animation-duration:10s;animation-delay:-2s"></i>
+  <i style="left:33%;width:4px;height:4px;animation-duration:13s;animation-delay:-7s"></i>
+  <i style="left:39%;width:6px;height:6px;animation-duration:9s;animation-delay:-5s"></i>
+  <i style="left:45%;width:5px;height:5px;animation-duration:12s;animation-delay:-11s"></i>
+  <i style="left:51%;width:7px;height:7px;animation-duration:10s;animation-delay:-4s"></i>
+  <i style="left:57%;width:4px;height:4px;animation-duration:8s;animation-delay:-1s"></i>
+  <i style="left:63%;width:6px;height:6px;animation-duration:14s;animation-delay:-8s"></i>
+  <i style="left:69%;width:5px;height:5px;animation-duration:9s;animation-delay:-6s"></i>
+  <i style="left:75%;width:4px;height:4px;animation-duration:11s;animation-delay:-2s"></i>
+  <i style="left:81%;width:7px;height:7px;animation-duration:13s;animation-delay:-10s"></i>
+  <i style="left:87%;width:5px;height:5px;animation-duration:10s;animation-delay:-5s"></i>
+  <i style="left:93%;width:6px;height:6px;animation-duration:12s;animation-delay:-3s"></i>
+  <i style="left:97%;width:4px;height:4px;animation-duration:9s;animation-delay:-7s"></i>
+  <i style="left:48%;width:5px;height:5px;animation-duration:15s;animation-delay:-12s"></i>
+</div>
+<main>
+  <svg viewBox="0 0 160 180" role="img" aria-label="Elf s činkou">
+    <path d="M46 96 L16 80 L48 114 Z" fill="#efc196"/>
+    <path d="M114 96 L144 80 L112 114 Z" fill="#efc196"/>
+    <circle cx="80" cy="106" r="36" fill="#f5cfa8"/>
+    <path d="M44 72 C52 40 84 18 122 12 C104 30 104 52 116 72 Z" fill="#2f8f4e"/>
+    <rect x="38" y="64" width="84" height="14" rx="7" fill="#eee6d6"/>
+    <circle cx="122" cy="12" r="8" fill="#f4c430"/>
+    <circle cx="68" cy="102" r="4" fill="#2b2b2b"/>
+    <circle cx="92" cy="102" r="4" fill="#2b2b2b"/>
+    <circle cx="60" cy="115" r="6" fill="#f29b9b" opacity=".6"/>
+    <circle cx="100" cy="115" r="6" fill="#f29b9b" opacity=".6"/>
+    <path d="M68 120 Q80 130 92 120" stroke="#8a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g class="cinka">
+      <rect x="50" y="158" width="60" height="6" rx="3" fill="#9aa3ab"/>
+      <rect x="40" y="150" width="11" height="22" rx="3" fill="#3d4650"/>
+      <rect x="109" y="150" width="11" height="22" rx="3" fill="#3d4650"/>
+    </g>
+  </svg>
+  <h1>Elf ešte trénuje.</h1>
+  <p>Skús to znova pár dní pred Vianocami.</p>
+</main>
+</body>
+</html>
