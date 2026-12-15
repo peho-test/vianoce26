@@ -2,73 +2,687 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f2a21">
 <link rel="icon" href="data:,">
 <title>Vianoce 26</title>
 <style>
   :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
-    display: grid; place-items: center; min-height: 100%;
-    background: radial-gradient(ellipse at 50% 30%, #1f4a3a 0%, #0f2a21 60%, #0a1d17 100%);
-    color: #f6efe2; font-family: Georgia, "Times New Roman", serif; text-align: center; overflow: hidden;
+    background: #0f2a21 radial-gradient(ellipse at 50% 30%, #1f4a3a 0%, #0f2a21 60%, #0a1d17 100%);
+    color: #f6efe2; font-family: Georgia, "Times New Roman", serif; text-align: center;
+    overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   }
-  main { position: relative; z-index: 1; padding: 24px 20px; max-width: 30rem; }
-  svg { width: min(46vw, 190px); height: auto; }
-  .cinka { animation: zdvih 1.6s ease-in-out infinite; transform-origin: 80px 161px; }
-  @keyframes zdvih { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-  h1 { font-size: clamp(1.6rem, 6.5vw, 2.4rem); font-weight: 600; margin: 14px 0 10px; }
-  p { font-size: clamp(1.05rem, 4.4vw, 1.3rem); line-height: 1.5; margin: 0; color: #e9dcc4; }
   .sneh { position: fixed; inset: 0; pointer-events: none; }
   .sneh i { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .75; animation: pad linear infinite; }
   @keyframes pad { to { transform: translateY(110vh); } }
-  @media (prefers-reduced-motion: reduce) { .sneh { display: none; } .cinka { animation: none; } }
+  .obr { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+         padding: max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); }
+  .obr.ukaz { display: flex; }
+  h1 { font-size: clamp(1.4rem, 6vw, 2.1rem); font-weight: 600; line-height: 1.25; margin: 0; max-width: 20ch; text-wrap: balance; }
+  p { margin: 0; }
+  .tlacidlo { font: inherit; font-size: 1.2rem; font-weight: 600; color: #0f2a21; background: #f4c430; border: 0; border-radius: 999px;
+              min-width: 200px; min-height: 54px; padding: 12px 30px; cursor: pointer; touch-action: manipulation;
+              box-shadow: 0 6px 0 #b48d1d, 0 12px 22px rgba(0,0,0,.35); }
+  .tlacidlo:active { transform: translateY(3px); box-shadow: 0 3px 0 #b48d1d, 0 8px 16px rgba(0,0,0,.35); }
+  .skryte { visibility: hidden; }
+  .tlacidlo:not(.skryte) { animation: objav .35s ease-out; }
+  @keyframes objav { from { opacity: 0; transform: translateY(8px); } }
+  .zvuk { position: fixed; z-index: 20; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
+          width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1px solid rgba(246,239,226,.35);
+          background: rgba(10,29,23,.6); color: #f6efe2; display: grid; place-items: center; cursor: pointer; }
+  .zvuk svg { width: 24px; height: 24px; }
+  .zvuk .krizik, .zvuk.ticho .vlny { display: none; }
+  .zvuk.ticho .krizik { display: inline; }
+
+  /* Načítanie */
+  .darcek { width: min(34vw, 140px); height: auto; transform-origin: 50% 92%; animation: kyvni 1.3s ease-in-out infinite; }
+  @keyframes kyvni { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  .pruh { width: min(80vw, 320px); height: 18px; border-radius: 9px; overflow: hidden;
+          background: rgba(246,239,226,.14); border: 1px solid rgba(246,239,226,.4); }
+  .plnenie { width: 0; height: 100%; background: repeating-linear-gradient(-45deg, #b8312f 0 10px, #d4463e 10px 20px); }
+  .perc { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  .hlaska { min-height: 1.6em; font-size: clamp(1.05rem, 4.4vw, 1.25rem); font-style: italic; color: #e9dcc4; }
+
+  /* Pohľadnica */
+  .karta-box { --s: min(76vw, 300px); --v: calc(var(--s) * .64); position: relative; width: var(--s); }
+  .miesto { height: var(--v); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 22px;
+            font-size: clamp(1.3rem, 5.8vw, 1.8rem); transition: opacity .3s; }
+  .otvorena .miesto { opacity: 0; }
+  .karta { position: relative; width: 100%; height: var(--v); cursor: pointer; }
+  .spodok, .stena { position: absolute; inset: 0; border-radius: 8px; }
+  .spodok { background: #f6efe2; box-shadow: 0 16px 30px rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 13%; }
+  .vianoce { color: #b8312f; font-size: clamp(1.55rem, 7.4vw, 2.15rem); font-style: italic; font-weight: 600;
+             opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; }
+  .vianoce.vidno { opacity: 1; transform: none; }
+  .obal { position: absolute; inset: 0; z-index: 2; transform-origin: 50% 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+          transform: perspective(1100px) rotateX(0deg); transition: transform 1.1s cubic-bezier(.55,.05,.25,1); }
+  .otvorena .obal { transform: perspective(1100px) rotateX(180deg); }
+  .stena { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .predok { background: #b8312f; box-shadow: 0 16px 30px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .predok::before { content: ""; position: absolute; inset: 9px; border: 2px solid #f4c430; border-radius: 4px; }
+  .predok svg { width: 34px; height: 34px; }
+  .predok span { font-size: clamp(1.4rem, 6.4vw, 1.9rem); font-style: italic; color: #f6efe2; }
+  .zadok { transform: rotateX(180deg); background: #efe4cf radial-gradient(circle, rgba(196,150,40,.5) 0 2px, transparent 2.5px) 0 0 / 34px 34px; }
+  .ruka-pop { position: absolute; z-index: 3; left: 50%; bottom: 100%; width: 40%; transform-origin: 50% 100%; opacity: 0; pointer-events: none;
+              transform: translateX(-50%) perspective(700px) rotateX(88deg); }
+  .ruka-pop svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
+  .vyskocila .ruka-pop { animation: vyskoc .8s cubic-bezier(.3,.9,.3,1) forwards; }
+  .vyskocila .ruka-pop svg { animation: kyv 2.6s 1s ease-in-out infinite; }
+  @keyframes vyskoc {
+    0% { opacity: 0; transform: translateX(-50%) perspective(700px) rotateX(88deg); }
+    12% { opacity: 1; }
+    62% { opacity: 1; transform: translateX(-50%) perspective(700px) rotateX(-18deg); }
+    82% { opacity: 1; transform: translateX(-50%) perspective(700px) rotateX(7deg); }
+    100% { opacity: 1; transform: translateX(-50%) perspective(700px) rotateX(0deg); }
+  }
+  @keyframes kyv { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  .pokyn { font-size: clamp(1.1rem, 4.8vw, 1.35rem); color: #e9dcc4; animation: pulz 1.2s ease-in-out infinite; }
+  @keyframes pulz { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+  /* Hra */
+  .hra { display: none; padding: 0; }
+  .hra.ukaz { display: block; }
+  #platno { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud { position: absolute; left: max(16px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); text-align: left;
+         pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.45); }
+  #metre { font-size: clamp(1.6rem, 7.5vw, 2.2rem); font-weight: 600; font-variant-numeric: tabular-nums; }
+  #rekord { font-size: .95rem; color: #e9dcc4; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .napoveda { position: absolute; left: 0; right: 0; top: 27%; font-size: clamp(1.5rem, 7vw, 2.1rem); font-weight: 600; pointer-events: none;
+              text-shadow: 0 2px 8px rgba(0,0,0,.5); animation: dych 1.1s ease-in-out infinite; transition: opacity .4s; }
+  .napoveda.skry { opacity: 0; }
+  @keyframes dych { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+  /* Koniec */
+  .koniec { z-index: 5; background: rgba(10,29,23,.74); }
+  .gesto { display: flex; align-items: flex-end; justify-content: center; }
+  .gesto .hlava { width: min(38vw, 160px); height: auto; }
+  .gesto .ruka-k { width: min(27vw, 112px); margin-left: -6px; transform-origin: 50% 100%; }
+  .gesto .ruka-k svg { display: block; width: 100%; height: auto; transform-origin: 50% 100%; }
+  .koniec.ukaz .ruka-k { animation: hore .6s .15s cubic-bezier(.3,1.5,.45,1) both; }
+  .koniec.ukaz .ruka-k svg { animation: kyv 2.6s 1s ease-in-out infinite; }
+  @keyframes hore { from { opacity: 0; transform: translateY(45%) scale(.4); } to { opacity: 1; transform: none; } }
+  .vysledok { font-size: clamp(1.05rem, 4.5vw, 1.25rem); color: #e9dcc4; font-variant-numeric: tabular-nums; }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    .obr { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+    .karta-box { --s: min(46vh, 300px); }
+    .darcek { width: min(22vh, 140px); }
+    .gesto .hlava { width: min(26vh, 160px); }
+    .gesto .ruka-k { width: min(19vh, 112px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .sneh { display: none; } .darcek, .pokyn, .napoveda { animation: none; } }
 </style>
 </head>
-<body>
-<div class="sneh" aria-hidden="true">
-  <i style="left:3%;width:5px;height:5px;animation-duration:9s;animation-delay:-1s"></i>
-  <i style="left:9%;width:7px;height:7px;animation-duration:12s;animation-delay:-6s"></i>
-  <i style="left:15%;width:4px;height:4px;animation-duration:8s;animation-delay:-3s"></i>
-  <i style="left:21%;width:6px;height:6px;animation-duration:11s;animation-delay:-9s"></i>
-  <i style="left:27%;width:5px;height:5px;animation-duration:10s;animation-delay:-2s"></i>
-  <i style="left:33%;width:4px;height:4px;animation-duration:13s;animation-delay:-7s"></i>
-  <i style="left:39%;width:6px;height:6px;animation-duration:9s;animation-delay:-5s"></i>
-  <i style="left:45%;width:5px;height:5px;animation-duration:12s;animation-delay:-11s"></i>
-  <i style="left:51%;width:7px;height:7px;animation-duration:10s;animation-delay:-4s"></i>
-  <i style="left:57%;width:4px;height:4px;animation-duration:8s;animation-delay:-1s"></i>
-  <i style="left:63%;width:6px;height:6px;animation-duration:14s;animation-delay:-8s"></i>
-  <i style="left:69%;width:5px;height:5px;animation-duration:9s;animation-delay:-6s"></i>
-  <i style="left:75%;width:4px;height:4px;animation-duration:11s;animation-delay:-2s"></i>
-  <i style="left:81%;width:7px;height:7px;animation-duration:13s;animation-delay:-10s"></i>
-  <i style="left:87%;width:5px;height:5px;animation-duration:10s;animation-delay:-5s"></i>
-  <i style="left:93%;width:6px;height:6px;animation-duration:12s;animation-delay:-3s"></i>
-  <i style="left:97%;width:4px;height:4px;animation-duration:9s;animation-delay:-7s"></i>
-  <i style="left:48%;width:5px;height:5px;animation-duration:15s;animation-delay:-12s"></i>
-</div>
-<main>
-  <svg viewBox="0 0 160 180" role="img" aria-label="Elf s činkou">
-    <path d="M46 96 L16 80 L48 114 Z" fill="#efc196"/>
-    <path d="M114 96 L144 80 L112 114 Z" fill="#efc196"/>
-    <circle cx="80" cy="106" r="36" fill="#f5cfa8"/>
-    <path d="M44 72 C52 40 84 18 122 12 C104 30 104 52 116 72 Z" fill="#2f8f4e"/>
-    <rect x="38" y="64" width="84" height="14" rx="7" fill="#eee6d6"/>
-    <circle cx="122" cy="12" r="8" fill="#f4c430"/>
-    <circle cx="68" cy="102" r="4" fill="#2b2b2b"/>
-    <circle cx="92" cy="102" r="4" fill="#2b2b2b"/>
-    <circle cx="60" cy="115" r="6" fill="#f29b9b" opacity=".6"/>
-    <circle cx="100" cy="115" r="6" fill="#f29b9b" opacity=".6"/>
-    <path d="M68 120 Q80 130 92 120" stroke="#8a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <g class="cinka">
-      <rect x="50" y="158" width="60" height="6" rx="3" fill="#9aa3ab"/>
-      <rect x="40" y="150" width="11" height="22" rx="3" fill="#3d4650"/>
-      <rect x="109" y="150" width="11" height="22" rx="3" fill="#3d4650"/>
+<body data-obrazovka="nacitanie">
+<div class="sneh" id="sneh" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="g-ruka">
+      <rect x="31" y="138" width="58" height="32" fill="#2f8f4e"/>
+      <rect x="25" y="129" width="70" height="16" rx="8" fill="#eee6d6"/>
+      <g fill="#f5cfa8" stroke="#b47a52" stroke-width="3" stroke-linejoin="round">
+        <rect x="47" y="6" width="24" height="90" rx="12"/>
+        <rect x="23" y="74" width="74" height="60" rx="21"/>
+        <rect x="24" y="61" width="24" height="32" rx="12"/>
+        <rect x="70" y="61" width="21" height="31" rx="10.5"/>
+        <rect x="88" y="69" width="16" height="27" rx="8"/>
+        <path d="M19 101 C21 90 41 88 59 94 C66 97 65 107 57 108 C44 109 31 111 24 113 C19 111 18 106 19 101 Z"/>
+      </g>
+      <rect x="52" y="12" width="14" height="12" rx="5" fill="#fbe2cb"/>
+      <path d="M54 46 h10 M54 52 h10" stroke="#c48b63" stroke-width="2" stroke-linecap="round"/>
     </g>
+    <g id="g-hlava">
+      <path d="M46 96 L16 80 L48 114 Z" fill="#efc196"/>
+      <path d="M114 96 L144 80 L112 114 Z" fill="#efc196"/>
+      <circle cx="80" cy="106" r="36" fill="#f5cfa8"/>
+      <path d="M44 72 C52 40 84 18 122 12 C104 30 104 52 116 72 Z" fill="#2f8f4e"/>
+      <rect x="38" y="64" width="84" height="14" rx="7" fill="#eee6d6"/>
+      <circle cx="122" cy="12" r="8" fill="#f4c430"/>
+      <circle cx="68" cy="102" r="4" fill="#2b2b2b"/>
+      <path d="M86 103 q6 -6 12 0" stroke="#2b2b2b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <circle cx="60" cy="115" r="6" fill="#f29b9b" opacity=".6"/>
+      <circle cx="100" cy="115" r="6" fill="#f29b9b" opacity=".6"/>
+      <path d="M66 121 Q82 131 97 116" stroke="#8a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<button id="zvuk" class="zvuk" type="button" aria-label="Vypnúť zvuk" aria-pressed="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
+    <g class="vlny" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.5 7a7.5 7.5 0 0 1 0 10"/></g>
+    <g class="krizik" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g>
   </svg>
-  <h1>Elf ešte trénuje.</h1>
-  <p>Skús to znova pár dní pred Vianocami.</p>
-</main>
+</button>
+
+<section id="nacitanie" class="obr ukaz" aria-live="polite">
+  <svg class="darcek" viewBox="0 0 120 120" aria-hidden="true">
+    <rect x="18" y="48" width="84" height="64" rx="6" fill="#b8312f"/>
+    <rect x="12" y="34" width="96" height="22" rx="5" fill="#d0403a"/>
+    <rect x="53" y="34" width="14" height="78" fill="#f4c430"/>
+    <path d="M60 35 C50 14 27 16 34 30 C38 37 51 36 60 35 Z" fill="#f4c430"/>
+    <path d="M60 35 C70 14 93 16 86 30 C82 37 69 36 60 35 Z" fill="#f4c430"/>
+    <circle cx="60" cy="34" r="6" fill="#e0ad22"/>
+  </svg>
+  <h1>Pripravujem tvoj vianočný darček…</h1>
+  <div class="pruh" id="pruh" role="progressbar" aria-label="Príprava darčeka" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="plnenie" id="plnenie"></div></div>
+  <p class="perc"><span id="perc">0</span> %</p>
+  <p class="hlaska" id="hlaska">Hľadám izolepu…</p>
+</section>
+
+<section id="pohladnica" class="obr">
+  <div class="karta-box" id="kartaBox">
+    <div class="miesto">Darček je hotový.</div>
+    <div class="karta" id="karta" role="button" aria-label="Otvoriť pohľadnicu">
+      <div class="spodok"><p class="vianoce" id="vianoce">Veselé Vianoce</p></div>
+      <div class="obal">
+        <div class="stena predok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" fill="#f4c430"/></svg><span>Pre teba</span></div>
+        <div class="stena zadok"></div>
+      </div>
+      <div class="ruka-pop" aria-hidden="true"><svg viewBox="0 0 120 170"><use href="#g-ruka"/></svg></div>
+    </div>
+  </div>
+  <p class="pokyn" id="pokyn">Ťukni a otvor</p>
+  <button id="hraj" class="tlacidlo skryte" type="button">A teraz hra</button>
+</section>
+
+<section id="hra" class="obr hra" aria-label="Hra">
+  <canvas id="platno"></canvas>
+  <div class="hud"><div id="metre">0 m</div><div id="rekord">Rekord 0 m</div></div>
+  <p class="napoveda" id="napoveda">Ťukni a skáč</p>
+</section>
+
+<section id="koniec" class="obr koniec" aria-live="polite">
+  <div class="gesto">
+    <svg class="hlava" viewBox="0 0 160 150" aria-hidden="true"><use href="#g-hlava"/></svg>
+    <div class="ruka-k"><svg viewBox="0 0 120 170" role="img" aria-label="Elf ukazuje prostredník"><use href="#g-ruka"/></svg></div>
+  </div>
+  <h1>Aj tebe veselé Vianoce</h1>
+  <p class="vysledok" id="vysledok">Výsledok: 0 m</p>
+  <button id="znova" class="tlacidlo skryte" type="button">Ešte raz</button>
+</section>
+<noscript><p style="position:fixed;left:0;right:0;bottom:30%">Darček potrebuje zapnutý JavaScript.</p></noscript>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const telo = document.body;
+  const obr = { nacitanie: $('nacitanie'), pohladnica: $('pohladnica'), hra: $('hra'), koniec: $('koniec') };
+  let obrazovka = 'nacitanie';
+  function ukaz(meno, aj) {
+    for (const k in obr) obr[k].classList.toggle('ukaz', k === meno || k === aj);
+    obrazovka = meno;
+    telo.dataset.obrazovka = meno;
+    $('sneh').style.display = (meno === 'hra' || meno === 'koniec') ? 'none' : '';
+  }
+
+  // Sneh v úvode, rovnaký ako na zástupnej stránke
+  (() => {
+    const s = $('sneh');
+    for (let i = 0; i < 18; i++) {
+      const e = document.createElement('i'), v = 4 + (i * 7) % 4;
+      e.style.cssText = 'left:' + ((i * 5.6 + 3) % 100).toFixed(1) + '%;width:' + v + 'px;height:' + v + 'px;animation-duration:' +
+        (8 + (i * 3) % 7) + 's;animation-delay:-' + ((i * 1.9) % 12).toFixed(1) + 's';
+      s.appendChild(e);
+    }
+  })();
+
+  // Zvuk: len generovaný v prehliadači, spustí sa až po prvom ťuknutí (iPhone)
+  const zvuk = (() => {
+    let ac = null, out = null, ticho = false;
+    try { ticho = localStorage.getItem('vianoce26-ticho') === '1'; } catch (e) {}
+    const hlasitost = () => (ticho ? 0 : 0.8);
+    function odomkni() {
+      try {
+        if (!ac) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ac = new AC();
+          out = ac.createGain(); out.gain.value = hlasitost(); out.connect(ac.destination);
+          const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource();
+          s.buffer = b; s.connect(out); s.start(0);
+        }
+        if (ac.state === 'suspended') ac.resume();
+      } catch (e) {}
+    }
+    function ton(f, kedy, dlzka, typ, hlas, f2, vibrato) {
+      if (!ac || ticho) return;
+      try {
+        const t = ac.currentTime + kedy, o = ac.createOscillator(), g = ac.createGain();
+        o.type = typ || 'sine';
+        o.frequency.setValueAtTime(f, t);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dlzka);
+        if (vibrato) {
+          const l = ac.createOscillator(), lg = ac.createGain();
+          l.frequency.value = 6; lg.gain.value = f * 0.03; l.connect(lg); lg.connect(o.frequency);
+          l.start(t); l.stop(t + dlzka + 0.05);
+        }
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(hlas, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dlzka);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + dlzka + 0.05);
+      } catch (e) {}
+    }
+    function sum(kedy, dlzka, hlas) {
+      if (!ac || ticho) return;
+      try {
+        const n = Math.floor(ac.sampleRate * dlzka), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+        const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+        s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = 900; g.gain.value = hlas;
+        s.connect(fl); fl.connect(g); g.connect(out); s.start(ac.currentTime + kedy);
+      } catch (e) {}
+    }
+    function zvon(f, kedy, dlzka) {
+      ton(f, kedy, dlzka, 'sine', 0.16);
+      ton(f * 2, kedy, dlzka * 0.6, 'sine', 0.05);
+      ton(f * 3.01, kedy, dlzka * 0.3, 'sine', 0.025);
+    }
+    return {
+      odomkni,
+      jeVypnute: () => ticho,
+      prepni() {
+        ticho = !ticho;
+        try { localStorage.setItem('vianoce26-ticho', ticho ? '1' : '0'); } catch (e) {}
+        if (out) out.gain.value = hlasitost();
+        return ticho;
+      },
+      skok() { ton(330, 0, 0.17, 'square', 0.06, 760); },
+      bod() { ton(988, 0, 0.1, 'triangle', 0.1); ton(1319, 0.09, 0.16, 'triangle', 0.1); },
+      naraz() { sum(0, 0.3, 0.5); ton(180, 0, 0.45, 'sawtooth', 0.09, 60); },
+      boing() { ton(140, 0, 0.5, 'sine', 0.25, 520, true); },
+      zvoncek(kedy) {
+        // prvá fráza piesne Jingle Bells (voľné dielo z roku 1857), vlastné prevedenie
+        const b = 0.17, E = 659.25, G = 783.99, C = 523.25, D = 587.33;
+        const noty = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4]];
+        let t = kedy || 0;
+        for (const [f, d] of noty) { zvon(f, t, Math.max(0.25, d * b * 1.6)); t += d * b; }
+      },
+      trombon(kedy) {
+        const k = kedy || 0, n = [392, 370, 349.23, 329.63];
+        n.forEach((f, i) => ton(f, k + i * 0.36, i === 3 ? 1.1 : 0.34, 'triangle', 0.16, null, i === 3));
+      }
+    };
+  })();
+
+  const tlZvuk = $('zvuk');
+  function obnovIkonu() {
+    const v = zvuk.jeVypnute();
+    tlZvuk.classList.toggle('ticho', v);
+    tlZvuk.setAttribute('aria-pressed', v ? 'true' : 'false');
+    tlZvuk.setAttribute('aria-label', v ? 'Zapnúť zvuk' : 'Vypnúť zvuk');
+  }
+  tlZvuk.addEventListener('pointerdown', e => e.stopPropagation());
+  tlZvuk.addEventListener('click', e => { e.stopPropagation(); zvuk.odomkni(); zvuk.prepni(); obnovIkonu(); });
+  obnovIkonu();
+
+  // 1. Falošné načítavanie darčeka
+  const plnenie = $('plnenie'), perc = $('perc'), hlaska = $('hlaska'), pruh = $('pruh');
+  const useky = [ // [od ms, do ms, percento od, percento do, hláška]
+    [0, 1900, 0, 23, 'Hľadám izolepu…'],
+    [1900, 3500, 23, 23, 'Elf má prestávku…'],
+    [3500, 5400, 23, 71, 'Strihám mašľu…'],
+    [5400, 6600, 71, 99, 'Už len zaviazať…'],
+    [6600, 9000, 99, 99, '99 %… stále 99 %'],
+    [9000, 9500, 100, 100, 'Hotovo!']
+  ];
+  const KONIEC_NACITANIA = 9500;
+  const zaciatokNac = performance.now();
+  let poslednePerc = -1, poslednyText = '';
+  function krokNacitania(teraz) {
+    const t = teraz - zaciatokNac;
+    if (t >= KONIEC_NACITANIA) { ukaz('pohladnica'); return; }
+    const u = useky.find(s => t < s[1]) || useky[useky.length - 1];
+    const k = Math.min(1, Math.max(0, (t - u[0]) / (u[1] - u[0])));
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const p = Math.floor(u[2] + (u[3] - u[2]) * e);
+    if (p !== poslednePerc) { poslednePerc = p; perc.textContent = p; plnenie.style.width = p + '%'; pruh.setAttribute('aria-valuenow', p); }
+    if (u[4] !== poslednyText) { poslednyText = u[4]; hlaska.textContent = u[4]; }
+  }
+
+  // 2. Vyskakovacia pohľadnica
+  const kartaBox = $('kartaBox'), tlHraj = $('hraj'), pokyn = $('pokyn');
+  let kartaStav = 'zatvorena';
+  function otvorKartu() {
+    if (kartaStav !== 'zatvorena') return;
+    kartaStav = 'otvara';
+    zvuk.odomkni();
+    kartaBox.classList.add('otvorena');
+    pokyn.classList.add('skryte');
+    setTimeout(() => { kartaBox.classList.add('vyskocila'); zvuk.boing(); zvuk.zvoncek(0.3); }, 700);
+    setTimeout(() => { $('vianoce').classList.add('vidno'); }, 1300);
+    setTimeout(() => { kartaStav = 'otvorena'; tlHraj.classList.remove('skryte'); }, 2400);
+  }
+  obr.pohladnica.addEventListener('click', otvorKartu);
+  tlHraj.addEventListener('click', e => { e.stopPropagation(); if (kartaStav !== 'otvorena') return; zvuk.odomkni(); zacniHru(); });
+
+  // 3. Hra: elf skáče na jedno ťuknutie
+  const platno = $('platno'), ctx = platno.getContext('2d');
+  const elMetre = $('metre'), elRekord = $('rekord'), napoveda = $('napoveda'), elVysledok = $('vysledok'), tlZnova = $('znova');
+  const G = 62, V0 = 19.4, ELF_W = 1.1, ELF_H = 1.9;   // metre a sekundy: skok 3 m vysoko, 0,63 s vo vzduchu
+  let W = 0, H = 0, M = 24, ZEM = 0, X_ELF = 3, gradNebo = null, gradZem = null;
+  let hviezdy = [], vlocky = [], les = [], lesL = 1, kopy = [], kopyL = 1;
+  const hra = { stav: 'nic', t: 0, rychlost: 9, metre: 0, y: 0, vy: 0, naZemi: true, buf: 0, prekazky: [], dalsia: 1.8,
+                skoky: 0, stovky: 0, tPad: 0, uhol: 0, faza: 0, posun: 0, otras: 0, zobrazene: -1 };
+  let rekord = 0;
+  try { rekord = parseInt(localStorage.getItem('vianoce26-rekord') || '0', 10) || 0; } catch (e) {}
+  let casNapovedy = 0;
+
+  function rozmer() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    platno.width = Math.round(W * dpr); platno.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    M = Math.min(W / 14, H / 12);
+    ZEM = Math.round(H * (W > H ? 0.8 : 0.64));
+    X_ELF = (W * 0.18) / M;
+    gradNebo = ctx.createLinearGradient(0, 0, 0, ZEM);
+    gradNebo.addColorStop(0, '#0a1d17'); gradNebo.addColorStop(0.6, '#163a2d'); gradNebo.addColorStop(1, '#24533f');
+    gradZem = ctx.createLinearGradient(0, ZEM, 0, H);
+    gradZem.addColorStop(0, '#f4f7f6'); gradZem.addColorStop(1, '#c3d3d6');
+    hviezdy = [];
+    for (let i = 0; i < 40; i++) hviezdy.push({ x: Math.random() * W, y: Math.random() * ZEM * 0.62, r: 0.6 + Math.random() * 1.1, f: Math.random() * 6.3 });
+    vlocky = [];
+    for (let i = 0; i < 55; i++) vlocky.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.2, v: 25 + Math.random() * 45 });
+    lesL = W / M + 6; les = [];
+    for (let x = 0; x < lesL; x += 0.9 + Math.random() * 1.6) les.push({ x, s: 0.7 + Math.random() * 0.7 });
+    kopyL = W / M + 6; kopy = [];
+    const hlbka = Math.max(0.8, (H - ZEM) / M - 0.5);
+    for (let x = 0; x < kopyL; x += 1.2 + Math.random() * 2.2) kopy.push({ x, y: 0.3 + Math.random() * hlbka, r: 0.2 + Math.random() * 0.35 });
+  }
+
+  function kruh(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+  function hviezda(x, y, r, uhol) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = uhol + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  function zaoblene(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
+  }
+
+  const FARBY_DARCEKOV = [['#b8312f', '#f4c430'], ['#2f8f4e', '#f6efe2'], ['#3b6ea8', '#f4c430'], ['#8e3fa0', '#f6efe2']];
+  function pridajPrekazku() {
+    const r = Math.random();
+    let o;
+    if (r < 0.45) { const h = 1.35 + Math.random() * 0.5; o = { typ: 'strom', w: h * 0.72, h, inset: h * 0.2, hviezda: Math.random() < 0.35 }; }
+    else if (r < 0.78) { const w = 0.9 + Math.random() * 0.45, h = 0.75 + Math.random() * 0.35; o = { typ: 'darcek', w, h, inset: 0.06, farba: FARBY_DARCEKOV[Math.floor(Math.random() * FARBY_DARCEKOV.length)] }; }
+    else { const h = 1.55 + Math.random() * 0.25; o = { typ: 'snehuliak', w: h * 0.62, h, inset: h * 0.12 }; }
+    o.x = W / M + 1.5;
+    hra.prekazky.push(o);
+  }
+  const hitElfa = () => [X_ELF + 0.22, X_ELF + ELF_W - 0.22];
+  const hitPrekazky = o => [o.x + o.inset, o.x + o.w - o.inset, o.h * 0.9];
+  function zrazka() {
+    const [e0, e1] = hitElfa();
+    for (const o of hra.prekazky) {
+      const [o0, o1, vyska] = hitPrekazky(o);
+      if (o1 < e0 || o0 > e1) continue;
+      if (hra.y < vyska) return true;
+    }
+    return false;
+  }
+
+  function skok() {
+    if (hra.stav !== 'beh') return;
+    if (hra.naZemi) {
+      hra.vy = V0; hra.naZemi = false; hra.skoky++;
+      zvuk.skok();
+      napoveda.classList.add('skry');
+    } else hra.buf = 0.14;
+  }
+  function naraz() {
+    hra.stav = 'pad'; hra.tPad = 0; hra.otras = 0.28;
+    if (hra.naZemi) { hra.naZemi = false; hra.vy = 5; } else hra.vy = Math.min(hra.vy, 3);
+    zvuk.naraz();
+    try { if (navigator.vibrate) navigator.vibrate(140); } catch (e) {}
+  }
+  function ukazKoniec() {
+    const m = Math.floor(hra.metre), novy = m > rekord;
+    if (novy) { rekord = m; try { localStorage.setItem('vianoce26-rekord', String(m)); } catch (e) {} }
+    elVysledok.textContent = 'Výsledok: ' + m + ' m' + (novy && m > 0 ? ' · nový rekord' : ' · rekord ' + rekord + ' m');
+    elRekord.textContent = 'Rekord ' + rekord + ' m';
+    tlZnova.classList.add('skryte');
+    ukaz('koniec', 'hra');
+    zvuk.trombon(0.15);
+    setTimeout(() => tlZnova.classList.remove('skryte'), 1100);
+  }
+  function zacniHru() {
+    rozmer();
+    Object.assign(hra, { stav: 'beh', t: 0, rychlost: 9, metre: 0, y: 0, vy: 0, naZemi: true, buf: 0, prekazky: [], dalsia: 1.8,
+                         skoky: 0, stovky: 0, tPad: 0, uhol: 0, faza: 0, otras: 0, zobrazene: -1 });
+    elMetre.textContent = '0 m';
+    elRekord.textContent = 'Rekord ' + rekord + ' m';
+    napoveda.classList.remove('skry');
+    clearTimeout(casNapovedy);
+    casNapovedy = setTimeout(() => napoveda.classList.add('skry'), 4000);
+    ukaz('hra');
+  }
+  tlZnova.addEventListener('click', e => { e.stopPropagation(); if (obrazovka !== 'koniec') return; zvuk.odomkni(); zacniHru(); });
+  obr.hra.addEventListener('pointerdown', e => {
+    if (obrazovka !== 'hra') return;
+    e.preventDefault();
+    zvuk.odomkni();
+    skok();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    if ((e.code === 'Space' || e.code === 'ArrowUp') && obrazovka === 'hra') { e.preventDefault(); skok(); }
+    else if ((e.code === 'Space' || e.code === 'Enter') && obrazovka === 'pohladnica' && kartaStav === 'zatvorena') { e.preventDefault(); otvorKartu(); }
+  });
+
+  function krokHry(dt) {
+    const s = hra.stav;
+    if (s === 'beh') { hra.t += dt; hra.rychlost = 9 + 7 * Math.min(1, hra.t / 60); }
+    else { hra.rychlost *= Math.exp(-5 * dt); if (hra.rychlost < 0.05) hra.rychlost = 0; }
+    const dx = hra.rychlost * dt;
+    hra.posun += dx;
+    if (s === 'beh') hra.metre += dx;
+    if (!hra.naZemi) {
+      hra.vy -= G * dt; hra.y += hra.vy * dt;
+      if (hra.y <= 0) {
+        hra.y = 0; hra.vy = 0; hra.naZemi = true;
+        if (s === 'beh' && hra.buf > 0) { hra.buf = 0; skok(); }
+      }
+    }
+    if (hra.buf > 0) hra.buf -= dt;
+    for (const o of hra.prekazky) o.x -= dx;
+    while (hra.prekazky.length && hra.prekazky[0].x + hra.prekazky[0].w < -1) hra.prekazky.shift();
+    if (s === 'beh') {
+      hra.faza += dt * hra.rychlost * 1.25;
+      hra.dalsia -= dt;
+      if (hra.dalsia <= 0) {
+        pridajPrekazku();
+        const prog = Math.min(1, hra.t / 60);
+        hra.dalsia = Math.max(0.9, 1.25 + Math.random() * 1.0 - 0.4 * prog);
+      }
+      if (zrazka()) naraz();
+      const st = Math.floor(hra.metre / 100);
+      if (st > hra.stovky) { hra.stovky = st; zvuk.bod(); }
+      const m = Math.floor(hra.metre);
+      if (m !== hra.zobrazene) { hra.zobrazene = m; elMetre.textContent = m + ' m'; }
+    } else if (s === 'pad') {
+      hra.tPad += dt; hra.uhol = -Math.min(1, hra.tPad / 0.35) * 1.55;
+      if (hra.tPad >= 0.35 && hra.naZemi) { hra.stav = 'lezi'; hra.tPad = 0; }
+    } else if (s === 'lezi') {
+      hra.tPad += dt;
+      if (hra.tPad >= 0.75) { hra.stav = 'vstava'; hra.tPad = 0; }
+    } else if (s === 'vstava') {
+      hra.tPad += dt; hra.uhol = -1.55 * (1 - Math.min(1, hra.tPad / 0.4));
+      if (hra.tPad >= 0.4) { hra.uhol = 0; hra.stav = 'koniec'; ukazKoniec(); }
+    }
+    if (hra.otras > 0) hra.otras -= dt;
+  }
+
+  function kresliPrekazku(o) {
+    ctx.save(); ctx.translate(o.x * M, ZEM); ctx.scale(M, M);
+    if (o.typ === 'strom') {
+      const w = o.w, h = o.h, t = h * 0.14, c = w / 2, k = h - t;
+      ctx.fillStyle = '#6b4226'; ctx.fillRect(c - 0.09, -t - 0.02, 0.18, t + 0.02);
+      const vrstvy = [[-t, w, -t - k * 0.5], [-t - k * 0.28, w * 0.8, -t - k * 0.78], [-t - k * 0.55, w * 0.58, -h]];
+      vrstvy.forEach(([y0, s, y1], i) => {
+        ctx.fillStyle = i % 2 ? '#2a7f45' : '#2f8f4e';
+        ctx.beginPath(); ctx.moveTo(c - s / 2, y0); ctx.lineTo(c + s / 2, y0); ctx.lineTo(c, y1); ctx.closePath(); ctx.fill();
+        const hs = (y0 - y1) * 0.3;
+        ctx.fillStyle = '#f6efe2';
+        ctx.beginPath(); ctx.moveTo(c, y1); ctx.lineTo(c + s * 0.15, y1 + hs);
+        ctx.quadraticCurveTo(c + s * 0.07, y1 + hs * 0.8, c, y1 + hs * 1.1);
+        ctx.quadraticCurveTo(c - s * 0.07, y1 + hs * 0.8, c - s * 0.15, y1 + hs);
+        ctx.closePath(); ctx.fill();
+      });
+      if (o.hviezda) { ctx.fillStyle = '#f4c430'; hviezda(c, -h - 0.06, 0.14, 0); }
+    } else if (o.typ === 'darcek') {
+      const w = o.w, h = o.h, vk = h * 0.24;
+      ctx.fillStyle = o.farba[0]; ctx.fillRect(0.04, -h + vk, w - 0.08, h - vk); ctx.fillRect(0, -h, w, vk);
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(0.04, -h + vk, w - 0.08, 0.05);
+      ctx.fillStyle = o.farba[1]; ctx.fillRect(w / 2 - 0.07, -h, 0.14, h);
+      ctx.beginPath(); ctx.ellipse(w / 2 - 0.15, -h - 0.08, 0.16, 0.09, -0.5, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(w / 2 + 0.15, -h - 0.08, 0.16, 0.09, 0.5, 0, 6.2832); ctx.fill();
+    } else {
+      const h = o.h, c = o.w / 2, r1 = h * 0.28, r2 = h * 0.19, yh = -h * 0.71;
+      ctx.fillStyle = '#f4f8f8'; ctx.strokeStyle = 'rgba(110,140,150,.55)'; ctx.lineWidth = 0.035;
+      ctx.beginPath(); ctx.arc(c, -r1, r1, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c, yh, r2, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#6b4226'; ctx.lineWidth = 0.05; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(c - r1 * 0.8, -r1 * 1.35); ctx.lineTo(c - r1 * 1.55, -r1 * 1.85);
+      ctx.moveTo(c + r1 * 0.8, -r1 * 1.35); ctx.lineTo(c + r1 * 1.5, -r1 * 1.95); ctx.stroke();
+      ctx.fillStyle = '#b8312f'; ctx.fillRect(c - r2 * 0.95, yh + r2 * 0.72, r2 * 1.9, r2 * 0.32);
+      ctx.fillStyle = '#2b2b2b'; ctx.fillRect(c - r2 * 0.95, yh - r2 * 0.92, r2 * 1.9, r2 * 0.2); ctx.fillRect(c - r2 * 0.6, yh - r2 * 1.6, r2 * 1.2, r2 * 0.72);
+      kruh(c - r2 * 0.45, yh - r2 * 0.15, 0.035); kruh(c + r2 * 0.05, yh - r2 * 0.2, 0.035);
+      kruh(c, -r1 * 1.25, 0.035); kruh(c, -r1 * 0.85, 0.035);
+      ctx.fillStyle = '#e8822a';
+      ctx.beginPath(); ctx.moveTo(c - r2 * 0.25, yh - r2 * 0.02); ctx.lineTo(c - r2 * 1.5, yh + r2 * 0.12); ctx.lineTo(c - r2 * 0.25, yh + r2 * 0.25); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function kresliElfa(teraz) {
+    const cx = (X_ELF + ELF_W / 2) * M, cy = ZEM - hra.y * M;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(M, M);
+    if (hra.uhol) { ctx.translate(-0.35, 0); ctx.rotate(hra.uhol); ctx.translate(0.35, 0); }
+    const beh = hra.stav === 'beh', vzduch = beh && !hra.naZemi;
+    const kyv = beh && hra.naZemi ? Math.sin(hra.faza) : 0;
+    ctx.translate(0, beh && hra.naZemi ? -Math.abs(Math.sin(hra.faza)) * 0.06 : 0);
+    ctx.lineCap = 'round';
+    const ruka = (a, predna) => {
+      const sx = 0.02, sy = -1.08, ex = sx + Math.sin(a) * 0.42, ey = sy + Math.cos(a) * 0.42;
+      ctx.strokeStyle = predna ? '#2f8f4e' : '#24713d'; ctx.lineWidth = 0.15;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.fillStyle = '#f5cfa8'; kruh(ex, ey, 0.085);
+    };
+    const noha = (dx, a) => {
+      const hy = -0.62, fx = dx + Math.sin(a) * 0.55, fy = hy + Math.cos(a) * 0.55;
+      ctx.strokeStyle = '#1f5c35'; ctx.lineWidth = 0.17;
+      ctx.beginPath(); ctx.moveTo(dx, hy); ctx.lineTo(fx, fy); ctx.stroke();
+      ctx.fillStyle = '#5a3520'; ctx.beginPath(); ctx.ellipse(fx + 0.1, fy - 0.02, 0.17, 0.085, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#f4c430'; kruh(fx + 0.28, fy - 0.07, 0.045);
+    };
+    const rozhodene = hra.stav === 'pad' || hra.stav === 'lezi';
+    ruka(vzduch ? -2.5 : rozhodene ? -1.6 : -kyv * 0.8, false);
+    if (vzduch) { noha(-0.08, 0.55); noha(0.1, -0.35); } else { noha(-0.08, kyv * 0.6); noha(0.1, -kyv * 0.6); }
+    ctx.fillStyle = '#2f8f4e';
+    ctx.beginPath(); ctx.moveTo(-0.22, -1.17); ctx.lineTo(0.26, -1.17); ctx.lineTo(0.38, -0.6);
+    ctx.lineTo(0.26, -0.5); ctx.lineTo(0.15, -0.6); ctx.lineTo(0.03, -0.5); ctx.lineTo(-0.09, -0.6); ctx.lineTo(-0.21, -0.5); ctx.lineTo(-0.34, -0.6);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2b2b2b'; ctx.fillRect(-0.29, -0.84, 0.62, 0.09);
+    ctx.fillStyle = '#f4c430'; ctx.fillRect(0.0, -0.855, 0.12, 0.12);
+    ctx.fillStyle = '#2b2b2b'; ctx.fillRect(0.03, -0.825, 0.06, 0.06);
+    ruka(vzduch ? 2.4 : rozhodene ? 1.6 : kyv * 0.8, true);
+    ctx.fillStyle = '#efc196';
+    ctx.beginPath(); ctx.moveTo(-0.2, -1.43); ctx.lineTo(-0.46, -1.6); ctx.lineTo(-0.17, -1.32); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f5cfa8'; kruh(0.05, -1.42, 0.3);
+    if (rozhodene) {
+      ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 0.035;
+      ctx.beginPath(); ctx.moveTo(0.13, -1.5); ctx.lineTo(0.23, -1.4); ctx.moveTo(0.23, -1.5); ctx.lineTo(0.13, -1.4); ctx.stroke();
+    } else { ctx.fillStyle = '#2b2b2b'; kruh(0.19, -1.46, 0.04); }
+    ctx.fillStyle = 'rgba(242,155,155,.6)'; kruh(0.2, -1.33, 0.055);
+    ctx.strokeStyle = '#8a3b2e'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(0.22, -1.32, 0.08, 0.3, 1.6); ctx.stroke();
+    const kv = Math.sin(teraz / 160) * 0.06 + (vzduch ? 0.12 : 0);
+    ctx.fillStyle = '#2f8f4e';
+    ctx.beginPath(); ctx.moveTo(-0.27, -1.58); ctx.lineTo(0.35, -1.6);
+    ctx.quadraticCurveTo(0.15, -2.0, -0.55, -2.0 - kv); ctx.quadraticCurveTo(-0.3, -1.85, -0.27, -1.58); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f4c430'; kruh(-0.55, -2.0 - kv, 0.085);
+    ctx.fillStyle = '#eee6d6'; zaoblene(-0.3, -1.66, 0.67, 0.12, 0.06);
+    if (hra.stav === 'lezi') {
+      ctx.fillStyle = '#f4c430';
+      for (let i = 0; i < 3; i++) { const a = teraz / 220 + i * 2.094; hviezda(0.05 + Math.cos(a) * 0.45, -1.95 + Math.sin(a) * 0.14, 0.09, a); }
+    }
+    ctx.restore();
+  }
+
+  function kresli(dt, teraz) {
+    ctx.save();
+    if (hra.otras > 0) ctx.translate((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 7);
+    ctx.fillStyle = gradNebo; ctx.fillRect(-12, -12, W + 24, ZEM + 14);
+    ctx.fillStyle = '#f6efe2';
+    for (const h of hviezdy) { ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(h.f + teraz / 900)); kruh(h.x, h.y, h.r); }
+    ctx.globalAlpha = 1;
+    const mx = W * 0.8, my = ZEM * 0.2, mr = M * 0.75;
+    ctx.fillStyle = 'rgba(246,239,226,.12)'; kruh(mx, my, mr * 1.7);
+    ctx.fillStyle = '#f6efe2'; kruh(mx, my, mr);
+    ctx.fillStyle = 'rgba(200,190,170,.5)'; kruh(mx - mr * 0.3, my - mr * 0.15, mr * 0.18); kruh(mx + mr * 0.25, my + mr * 0.3, mr * 0.12);
+    const o1 = hra.posun * 0.12;
+    ctx.fillStyle = '#163a2c'; ctx.beginPath(); ctx.moveTo(-10, ZEM + 2);
+    for (let x = -10; x <= W + 10; x += 6) { const u = x / M + o1; ctx.lineTo(x, ZEM - (1.5 + 0.6 * Math.sin(u * 0.33) + 0.35 * Math.sin(u * 0.91 + 1.3)) * M); }
+    ctx.lineTo(W + 10, ZEM + 2); ctx.closePath(); ctx.fill();
+    const o2 = hra.posun * 0.35;
+    ctx.fillStyle = '#1d4b39';
+    for (const s of les) {
+      const px = ((((s.x - o2) % lesL) + lesL) % lesL - 3) * M, v = s.s * 1.5 * M, sir = s.s * 0.55 * M;
+      ctx.beginPath(); ctx.moveTo(px, ZEM - v); ctx.lineTo(px + sir, ZEM + 1); ctx.lineTo(px - sir, ZEM + 1); ctx.closePath(); ctx.fill();
+    }
+    const o3 = hra.posun;
+    ctx.fillStyle = gradZem; ctx.beginPath(); ctx.moveTo(-10, H + 10); ctx.lineTo(-10, ZEM);
+    for (let x = -10; x <= W + 10; x += 8) { const u = x / M + o3; ctx.lineTo(x, ZEM - Math.max(0, Math.sin(u * 1.7)) * 0.06 * M); }
+    ctx.lineTo(W + 10, H + 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(150,175,185,.35)';
+    for (const k of kopy) {
+      const x = ((((k.x - o3) % kopyL) + kopyL) % kopyL - 3) * M;
+      ctx.beginPath(); ctx.ellipse(x, ZEM + k.y * M, k.r * M, k.r * 0.28 * M, 0, 0, 6.2832); ctx.fill();
+    }
+    for (const o of hra.prekazky) kresliPrekazku(o);
+    kresliElfa(teraz);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    const vietor = hra.rychlost * M * 0.25 + 12;
+    for (const v of vlocky) {
+      v.y += v.v * dt; v.x -= vietor * dt * (v.r / 2);
+      if (v.y > H + 5) { v.y = -5; v.x = Math.random() * W; }
+      if (v.x < -5) v.x = W + 5;
+      kruh(v.x, v.y, v.r);
+    }
+    ctx.restore();
+  }
+
+  // Len na čítanie stavu pri automatickej kontrole; hra sa ním ovládať nedá
+  window.vianoce26 = Object.freeze({
+    stav: () => ({
+      obrazovka, stav: hra.stav, metre: Math.floor(hra.metre), skoky: hra.skoky, rychlost: hra.rychlost,
+      vrchol: V0 / G, naZemi: hra.naZemi, elf: hitElfa(), prekazky: hra.prekazky.map(hitPrekazky)
+    })
+  });
+
+  let posledny = performance.now();
+  function slucka(teraz) {
+    const dt = Math.min(0.05, Math.max(0, (teraz - posledny) / 1000));
+    posledny = teraz;
+    if (obrazovka === 'nacitanie') krokNacitania(teraz);
+    else if (obrazovka === 'hra' || obrazovka === 'koniec') { krokHry(dt); kresli(dt, teraz); }
+    requestAnimationFrame(slucka);
+  }
+  requestAnimationFrame(slucka);
+  window.addEventListener('resize', () => { if (obrazovka === 'hra' || obrazovka === 'koniec') rozmer(); });
+})();
+</script>
 </body>
 </html>
