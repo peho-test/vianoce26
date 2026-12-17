@@ -2423,12 +2423,19 @@
     }, 1100);
   }
 
-  // Poradie dôležitosti bonusov na výsledku; text sa porovnáva od začiatku (tajomstvo má za dvojbodkou meno)
+  // Poradie dôležitosti bonusov na výsledku; text sa porovnáva od začiatku (tajomstvo má za dvojbodkou meno).
+  // Tajomstvo Zlatá čiapka (prvý kilometer) váži ako Zlatá čiapka, aby ho štyri a viac bonusov neschovali
+  // do „+ ďalšie“ (živá skúška 17. 12.: Kapor má voľno a Zlé oddelenie boli celé, čiapka nie).
   const PORADIE_BONUSOV = ['Nový rekord!', 'Výzva splnená!', 'Zlatá čiapka!', 'Tajomstvo', 'Prasiatko', 'O chlp!'];
   function bonusyNaKonci(z) {
     const p = new Map();
     for (const b of z) p.set(b.text, (p.get(b.text) || 0) + 1);
-    const vaha = t => { const i = PORADIE_BONUSOV.findIndex(s => t.startsWith(s)); return i < 0 ? PORADIE_BONUSOV.length : i; };
+    const ciapka = ': ' + TAJOMSTVA.zlata[0];
+    const vaha = t => {
+      if (t.startsWith('Tajomstvo') && t.endsWith(ciapka)) return PORADIE_BONUSOV.indexOf('Zlatá čiapka!');
+      const i = PORADIE_BONUSOV.findIndex(s => t.startsWith(s));
+      return i < 0 ? PORADIE_BONUSOV.length : i;
+    };
     const v = [...p].sort((a, b) => vaha(a[0]) - vaha(b[0])).map(([t, n]) => n > 1 ? t + ' ×' + n : t);
     // tri sa vypíšu celé, aby nikdy nevzniklo „+ ďalšie 1“
     if (v.length <= 3) return v.join(' · ');
