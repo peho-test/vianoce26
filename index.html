@@ -138,6 +138,8 @@
   .oznam.cervene { color: #ff6a5c; }
   .oznam.ukaz.ustup { opacity: .35; } /* v5: počas výstrahy oznam ustúpi */
   .oznam small { display: block; margin: 6px auto 0; max-width: 26ch; font-size: clamp(1rem, 4.4vw, 1.25rem); font-weight: 600; color: #f4c430; }
+  /* v10: meno novej špeciality ďalšieho kola */
+  .oznam small.tema { color: #bfe9ff; font-weight: 700; }
   .santa { position: absolute; z-index: 6; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: max(8px, env(safe-area-inset-right));
            width: 78px; height: 81px; pointer-events: none; transform-origin: 50% 100%; }
   .santa canvas { display: block; width: 78px; height: 81px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35));
@@ -603,6 +605,12 @@
   const G = 62, V0 = 19.4, KROK = 1 / 120, X_ELF = 2, ELF = [0.24, 0.86, 0.05, 1.72], E1 = X_ELF + ELF[1];
   const RYCHLOST = [[0, 8.5], [10, 9.5], [20, 10.5], [30, 11.5], [45, 13], [60, 14], [90, 15], [120, 16]];
   const MEDZERY = [[5, 1.7, 2.1], [15, 1.4, 1.85], [25, 1.25, 1.65], [37, 1.1, 1.5], [52, 1, 1.35], [75, 0.95, 1.25], [100, 0.9, 1.2]];
+  // v10 (QR20 a, Astra T12): od 1600 m rastie rýchlosť o 0,3 m/s na každých 200 m až po strop 18 m/s. Pri ňom je
+  // prekážka aj na úzkom telefóne (VIDNO je najmenej 16,5 m) vidieť aspoň 0,75 s pred stretom
+  const V_MAX = 18;
+  const vPoMetroch = m => m <= 1600 ? 0 : Math.min(V_MAX, 16 + 0.3 * (m - 1600) / 200);
+  const predM = T => hra.metre + Math.max(0, T - hra.t) * hra.vCiel;
+  const vPred = T => Math.max(interp(RYCHLOST, T, 1), vPoMetroch(predM(T)));
   // v4: rýchla guľa (1,55× zeme, od 3. kola 1,75×, od 5. kola 1,9×, najviac 24 m/s); modrý kapor vysoko
   // (podbehnúť), červený nízko (preskočiť); v 2. kole kapor a prostredník, od 4. kola sane a zostavy
   const TYPY = {
@@ -616,7 +624,32 @@
   };
   const ZOSTAVY = [['darcek', 'kapor', 'strom'], ['kapor', 'kapor', 'gula'], ['strom', 'kaporC', 'darcek'],
                    ['prst', 'kapor', 'darcek'], ['gula', 'strom', 'kapor'], ['snehuliak', 'kaporC', 'kapor']];
-  const kGule = T => Math.min(hra.uroven >= 5 ? 1.9 : hra.uroven >= 3 ? 1.75 : 1.55, 24 / interp(RYCHLOST, T, 1));
+  const kGule = T => Math.min(hra.uroven >= 5 ? 1.9 : hra.uroven >= 3 ? 1.75 : 1.55, 24 / vPred(T));
+  // v10 (QR20 a, Astra T12): od 7. kola každé dve kolá nová špecialita z existujúcich prekážok. Prvé kolo dvojice ju má
+  // v základnom poradí (v[0]), druhé v obmene (v[1]); od 25. kola sa miešajú zvládnuté. Člen je [typ, odstup od
+  // predchádzajúceho stretu v s]; bez odstupu platí bežná medzera. Bezpečnostné minimá platia vždy. Chaos sú dve rôzne
+  // trojice 1,5 s po sebe. Ikona je pri kole v HUD a pri elfovi po zvládnutí (nikdy prostredník)
+  const SPECIALITY = [
+    { meno: 'Darčeková smršť', pochvala: 'Smršť prežitá!', ikona: '🎁',
+      v: [[['darcek'], ['darcek', 0.95], ['darcek', 1.2]], [['darcek'], ['darcek', 1.2], ['darcek', 0.95]]] },
+    { meno: 'Pozor na kapry', pochvala: 'Kapry prekabátené!', ikona: '🐟',
+      v: [[['kaporC'], ['kapor'], ['kaporC']], [['kapor'], ['kaporC'], ['kapor']]] },
+    { meno: 'Začína guľovačka', pochvala: 'Guľovačka vyhratá!', ikona: '❄', pokoj: 1.45,
+      v: [[['gula'], ['gula', 1.1]], [['strom'], ['gula', 1.1], ['gula', 1.1]]] },
+    { meno: 'Rodinné balenie', pochvala: 'Rodina zvládnutá!', ikona: '📦',
+      v: [[['dvoj'], ['strom'], ['darcek']], [['strom'], ['darcek'], ['dvoj']]] },
+    { meno: 'Rytmus sa mení', pochvala: 'Rytmus ustrážený!', ikona: '🎵',
+      v: [[['darcek'], ['darcek', 1.4], ['darcek', 0.9]], [['darcek'], ['darcek', 0.9], ['darcek', 1.4]]] },
+    { meno: 'Kontrola triezvosti', pochvala: 'Nafúkané: 0,0 promile!', ikona: '⛄',
+      v: [[['prst'], ['kapor'], ['snehuliak']], [['snehuliak'], ['kapor'], ['prst']]] },
+    { meno: 'Expresná zásielka', pochvala: 'Zásielka doručená!', ikona: '🛷',
+      v: [[['sane'], ['dvoj', 1.65]], [['darcek'], ['sane'], ['dvoj', 1.65]]] },
+    { meno: 'Vianočný slalom', pochvala: 'Slalom bez chyby!', ikona: '🎄',
+      v: [[['strom'], ['kapor'], ['kaporC'], ['darcek']], [['darcek'], ['kaporC'], ['kapor'], ['strom']]] },
+    { meno: 'Štedrovečerný chaos', pochvala: 'Chaos skrotený!', ikona: '🌟', chaos: true }
+  ];
+  // Trojice pre chaos: špeciality, ktorých obe podoby majú tri členy
+  const TROJICE = [0, 1, 3, 4, 5];
   const VYSKA_SANI = 4.75, GULA_Y = 4.05;
   // v7: kométa so zlatým prasiatkom pri 735 m, prelet trvá 2,6 s času hry (hra.hod, ide aj počas pádu)
   const KOMETA_M = 735, KOMETA_TRVA = 2.6;
@@ -634,10 +667,13 @@
   const napoveda = $('napoveda'), elOznam = $('oznam'), bublina = $('bublina'), santaBox = $('santaBox'), elSeria = $('seria');
   const elVyzvaHud = $('vyzvaHud'), banner = $('banner'), elKoloHud = $('koloHud');
   let W = 0, H = 0, M = 24, ZEM = 0, VIDNO = 16.5, cas = performance.now() / 1000;
-  let rekord = parseInt(citaj('rekord') || '0', 10) || 0, zlata = citaj('zlata') === '1', vyzva = 0;
+  // v10 (QR20 a): nová verzia má vlastný rekord a tabuľku; rekord z v9 ostáva uložený a viditeľný ako starý rekord
+  let rekord = parseInt(citaj('rekord10') || '0', 10) || 0, zlata = citaj('zlata') === '1', vyzva = 0;
+  const rekordV9 = parseInt(citaj('rekord') || '0', 10) || 0;
   const najdene = (citaj('tajomstva') || '').split(',').filter((k, i, a) => TAJOMSTVA[k] && a.indexOf(k) === i);
   {
-    const m = /^#vyzva=(\d{1,5})$/.exec(location.hash || '');
+    // v10: odkaz výzvy nesie aj verziu (&v=10); starý odkaz bez nej platí ako cieľ v metroch
+    const m = /^#vyzva=(\d{1,5})(?:&v=(\d{1,2}))?$/.exec(location.hash || '');
     if (m) { vyzva = parseInt(m[1], 10); uloz('vyzva', vyzva); } else vyzva = parseInt(citaj('vyzva') || '0', 10) || 0;
   }
 
@@ -737,6 +773,22 @@
     const z = zhrn(hra.bonusy.filter(b => b.kolo === hra.uroven));
     oznam(hra.uroven + '. kolo za nami!', z ? 3 : 2.2, false, z);
   }
+  // v10 (Astra T12): v posledných 0,65 s zastávky pri cieli sa pod oznamom kola ukáže meno novej špeciality ďalšieho kola,
+  // vydrží 0,85 s do behu (spolu 1,5 s), nemá hlas a zmizne hneď pri prvej výstrahe. Pri opakovaní je len ikona v HUD
+  function ohlasTemu(kolo) {
+    const t = temaKola(kolo);
+    if (!t || !t.nova) return;
+    const s = document.createElement('small');
+    s.className = 'tema'; s.textContent = 'Novinka: ' + SPECIALITY[t[0].i].meno;
+    elOznam.append(s);
+    elOznam.classList.add('ukaz');
+    santa.oznamDo = Math.max(santa.oznamDo, cas + 1.5);
+    hra.ohlasene++;
+  }
+  function ikonyKola(kolo) {
+    const t = temaKola(kolo);
+    return t ? ' ' + t.map(x => SPECIALITY[x.i].ikona).join('') : '';
+  }
   // Fanfáry tesne po sebe (rekord, výzva, cieľ kola) zaznejú len raz
   function fanfara() {
     if (hra.hod - hra.fanfaraT < 1.2) return;
@@ -787,7 +839,9 @@
                 castice: [], seria: 0, najSeria: 0, chlpT: -99, chlpHlaska: false, chlpText: -99, planTypy: new Set(),
                 snehT: -99, lekarT: -99, ciapkaT: -99, ustup: false, bonusy: [], ikony: [],
                 kometa: 0, kometaHod: -99, kometaDoT: -99, kometaY: 0.36, prasaKolo: 0, prasaT: -99, prasaVar: 0,
-                skokyCaka: [], kmCisty: true, stopaDo: -1, stopy: [] };
+                skokyCaka: [], kmCisty: true, stopaDo: -1, stopy: [],
+                temy: [], slotKolo: 0, slotJ: 0, zasobnik: [], posledneTemy: [], tesne: 0, vystrahaDo: -99, gulePlan: 0,
+                pokojDo: 0, temyHotove: 0, ohlasene: 0 };
   function novyBeh() {
     // Politická hláška najviac jedna za beh; čas ticha (santa.koniec) nový beh nemení
     santa.politika = false; santa.kand = null;
@@ -806,7 +860,12 @@
       // kometaDoT koniec preletu (hra.t); prasaKolo, prasaT a prasaVar strážia prasiatko-prekážku
       kometa: 0, kometaHod: -99, kometaDoT: -99, kometaY: 0.36, prasaKolo: 0, prasaT: -99, prasaVar: 0,
       // v9 (QR19 e): skoky čakajúce na posúdenie, či bol kilometer bez zbytočného skoku, koniec zlatej stopy a šľapaje
-      skokyCaka: [], kmCisty: true, stopaDo: -1, stopy: []
+      skokyCaka: [], kmCisty: true, stopaDo: -1, stopy: [],
+      // v10 (QR20 a): témy kôl (temy[kolo]), okno špeciality v pláne (slotKolo, slotJ), zásobník tém od 25. kola a posledné
+      // tri témy, počet tesných medzier za sebou, koniec poslednej naplánovanej výstrahy, naplánované gule, pokoj po
+      // guľovačke, zvládnuté špeciality a ohlásené novinky
+      temy: [], slotKolo: 0, slotJ: 0, zasobnik: [], posledneTemy: [], tesne: 0, vystrahaDo: -99, gulePlan: 0,
+      pokojDo: 0, temyHotove: 0, ohlasene: 0
     });
     elOznam.classList.remove('ustup');
     elSeria.className = 'seria'; elSeria.textContent = ''; elSeria.dataset.st = '';
@@ -820,7 +879,43 @@
     return tab[tab.length - 1][j];
   }
   function hladko(u) { return u * u * (3 - 2 * u); }
-  const medzera = T => nahoda(interp(MEDZERY, T, 1), interp(MEDZERY, T, 2));
+  // v10 (Astra T12): od 8. kola sa medzery mierne zužujú, najviac na 0,82 až 1,04 s (dva povinné skoky aspoň 0,87 s
+  // od seba, po dvojitom darčeku aspoň 1,07 s)
+  const medzera = T => {
+    const n = Math.floor(predM(T) / 200) + 1 - 7;
+    if (n < 1) return nahoda(interp(MEDZERY, T, 1), interp(MEDZERY, T, 2));
+    return nahoda(Math.max(0.82, 0.9 - 0.01 * n), Math.max(1.04, 1.2 - 0.02 * n));
+  };
+  const zamiesaj = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // Téma kola: zoznam { i: špecialita, v: podoba }, nova = prvé kolo dvojice (ohlási sa menom). Od 25. kola dve rôzne
+  // zvládnuté špeciality (každé piate kolo jedna) zo zamiešaného zásobníka, nikdy nie niektorá z posledných troch
+  function temaKola(kolo) {
+    if (kolo < 7) return null;
+    if (hra.temy[kolo]) return hra.temy[kolo];
+    let t;
+    if (kolo <= 24) {
+      t = [{ i: Math.floor((kolo - 7) / 2), v: (kolo - 7) % 2 }];
+      t.nova = t[0].v === 0;
+      if (t.nova) { hra.posledneTemy.push(t[0].i); if (hra.posledneTemy.length > 3) hra.posledneTemy.shift(); }
+    } else {
+      t = [];
+      const n = kolo % 5 === 0 ? 1 : 2;
+      // Vianočný slalom (asi 4 s) sa s druhou témou do kola pri plnej rýchlosti nezmestí, preto ide vždy sám
+      for (let pokus = 0; t.length < n && pokus < 40; pokus++) {
+        if (!hra.zasobnik.length) hra.zasobnik = zamiesaj([0, 1, 2, 3, 4, 5, 6, 7]);
+        let j = hra.zasobnik.findIndex(i => !hra.posledneTemy.includes(i) && !t.some(x => x.i === i) && !(t.length && i === 7));
+        if (j < 0) { hra.zasobnik = zamiesaj([0, 1, 2, 3, 4, 5, 6, 7]); continue; }
+        const i = hra.zasobnik.splice(j, 1)[0];
+        t.push({ i, v: Math.random() < 0.5 ? 0 : 1 });
+        hra.posledneTemy.push(i);
+        if (hra.posledneTemy.length > 3) hra.posledneTemy.shift();
+        if (i === 7) break;
+      }
+      t.nova = false;
+    }
+    hra.temy[kolo] = t;
+    return t;
+  }
   const farbaDarceka = () => FARBY_DARCEKOV[Math.floor(Math.random() * FARBY_DARCEKOV.length)];
 
   // Plánovač: vždy aspoň štyri prekážky dopredu, odomykajú sa podľa metrov
@@ -835,7 +930,10 @@
       hra.prasaKolo = kolo; hra.prasaT = T;
       return 'prasa';
     }
-    if (m >= 600 && T - hra.poslZostava > 14 && Math.random() < 0.3) {
+    // v10: od 7. kola náhodná zostava až po špecialite kola (alebo po jej okne), aby sa nemiešali; najneskôr 140 m
+    // od palice, aby jej koniec nezabral miesto špecialite ďalšieho kola
+    const tema = temaKola(kolo), poTeme = !tema || (hra.slotKolo === kolo && hra.slotJ);
+    if (m >= 600 && poTeme && vKole <= 140 && T - hra.poslZostava > 14 && Math.random() < 0.3) {
       hra.zostava = ZOSTAVY[Math.floor(Math.random() * ZOSTAVY.length)].slice(); hra.poslZostava = T;
       return hra.zostava.shift();
     }
@@ -843,29 +941,129 @@
     let suma = 0;
     for (const k in TYPY) {
       const d = TYPY[k];
-      if (m < d.od || (k === 'sane' && T - hra.posledneSane < 25)) continue;
-      const w = pred && pred.typ === k ? d.w / 2 : d.w;
+      // v10: v kole Expresnej zásielky nie sú náhodné sane
+      if (m < d.od || (k === 'sane' && (T - hra.posledneSane < 25 || (tema && tema.some(x => x.i === 6))))) continue;
+      let w = pred && pred.typ === k ? d.w / 2 : d.w;
+      // v10 (Astra T12): od 8. kola ubúda ľahkých prekážok (darček, stromček), od 15. kola ich je polovica
+      if ((k === 'darcek' || k === 'strom') && kolo > 7) w *= 1 - 0.5 * Math.min(1, (kolo - 7) / 8);
       moz.push([k, w]); suma += w;
     }
     let r = Math.random() * suma;
     for (const [k, w] of moz) { r -= w; if (r <= 0) return k; }
     return moz[moz.length - 1][0];
   }
+  // v10: výstraha ako ju neskôr spustí spawni. Guľa 1,15 s pred stretom (prvé dve gule behu 1,3 s), prasiatko 1,3 s,
+  // modrý kapor 1,2 s, ostatné 1,1 s; vracia okno [začiatok, koniec] v čase hry alebo null pre typ bez výstrahy
+  function leadVystrahy(typ, prva) { return typ === 'gula' ? (prva ? 1.3 : 1.15) : typ === 'prasa' ? 1.3 : typ === 'kapor' ? 1.2 : 1.1; }
+  function oknoVystrahy(typ, T, k, prva) {
+    const kv = k * vPred(T);
+    if (!(TYPY[typ].letec || (typ === 'prst' && (VIDNO - E1) / kv < 1.05))) return null;
+    const ts = T - (VIDNO + 1 - E1) / kv, tw = Math.max(T - 1.3, Math.min(ts - 0.3, T - leadVystrahy(typ, prva)));
+    return [tw, (typ === 'kapor' || typ === 'prasa' ? T - 0.15 : Math.max(ts, tw + 0.35)) + 0.15];
+  }
+  // Bezpečný čas stretu za predchádzajúcou prekážkou. v5 (Astra): pri modrom kapri (opačná reakcia) aspoň 1,4 s odstup,
+  // pri type, ktorý hráč v tomto behu ešte nevidel, aspoň 1,6 s pred ním aj za ním; v7: pri prasiatku 1,8 s.
+  // v10 (Astra T12): medzera aspoň 0,82 s, od 7. kola po troch tesných medzerách (pod 1 s) aspoň 1,25 s, po guľovačke
+  // pokoj a výstraha nikdy cez predchádzajúcu. Nový stav (tesne, vystrahaDo, gule) vracia, zapíše ho volajúci
+  function bezpecnyCas(typ, T, pred, st) {
+    const d = TYPY[typ], druh = d.druh || 'skok', zaklad = pred ? pred.T + pred.dur : 0;
+    // v7 (Astra T11): typ sa za známy považuje až po skutočnom vytvorení, nie pri plánovaní (plán sa pri cieli maže)
+    const novy = !hra.planTypy.has(typ);
+    if (pred) {
+      if (druh === 'stoj' || pred.druh === 'stoj') T = Math.max(T, zaklad + 1.4);
+      if (novy || pred.novy) T = Math.max(T, zaklad + 1.6);
+      if (typ === 'prasa' || pred.typ === 'prasa') T = Math.max(T, zaklad + 1.8);
+      T = Math.max(T, zaklad + 0.82, hra.pokojDo);
+      if (st.tesne >= 3 && Math.floor(predM(T) / 200) + 1 >= 7) T = Math.max(T, zaklad + 1.25);
+    }
+    const prva = typ === 'gula' && st.gule < 2;
+    let k = typ === 'gula' ? kGule(T) : (d.k || 1), w = oknoVystrahy(typ, T, k, prva);
+    for (let i = 0; i < 3 && w && w[0] < st.vystrahaDo; i++) {
+      T += st.vystrahaDo - w[0] + 0.05;
+      if (typ === 'gula') k = kGule(T);
+      w = oknoVystrahy(typ, T, k, prva);
+    }
+    const p = { typ, druh, T, novy, dur: d.dur || 0.05, k, varovane: false, prva };
+    return [p, { tesne: pred && T - zaklad < 1 ? st.tesne + 1 : 0, vystrahaDo: w ? Math.max(st.vystrahaDo, w[1]) : st.vystrahaDo,
+                 gule: st.gule + (typ === 'gula' ? 1 : 0) }];
+  }
+  // v10: špecialita kola. Celá séria (pri dvoch témach obe za sebou s odstupom 1,5 s) sa postaví nanečisto; vloží sa
+  // naraz, len keď každý člen padne do toho istého kola, aspoň 30 m (sane 42 m) za jeho začiatkom a 22 m pred cieľom.
+  // Začne pri prvej medzere od 45. m kola (pri dvoch témach od 35. m), najneskôr pri 145. m (110. m). Dlhá séria, ktorá
+  // by pri ďalšej medzere už nevošla, začne skôr, najskôr na 30. m (sane 42. m); pri chaose sa skúsia iné dvojice
+  // trojíc. Keď dve témy nevojdú ani tak, ostane len prvá a HUD kola sa opraví, aby ikona nesľubovala, čo nepríde
+  // (robot 17. 12.: chaos sa ohlásil, ale do kola sa nezmestil)
+  function clenoviaTemy(tema) {
+    return tema.map(x => {
+      const sp = SPECIALITY[x.i];
+      let c = sp.v ? sp.v[x.v] : null;
+      if (sp.chaos) {
+        const [a, b] = zamiesaj(TROJICE.slice()), ta = SPECIALITY[a].v[x.v], tb = SPECIALITY[b].v[1 - x.v];
+        c = ta.concat([[tb[0][0], 1.5]], tb.slice(1));
+      }
+      return { c, sp, s: { meno: sp.meno, pochvala: sp.pochvala, ikona: sp.ikona, n: c.length, preslo: 0, zrusena: false } };
+    });
+  }
+  function rozlozSeriu(casti, T, pred) {
+    const docas = [];
+    let st = { tesne: hra.tesne, vystrahaDo: hra.vystrahaDo, gule: hra.gulePlan }, p0 = pred, t = T;
+    casti.forEach((cast, ci) => cast.c.forEach(([typ, e], i) => {
+      if (ci || i) t = ci && !i ? p0.T + 1.5 : e ? p0.T + e : p0.T + p0.dur + medzera(p0.T);
+      const [p, st2] = bezpecnyCas(typ, t, p0, st);
+      p.ser = cast.s; docas.push(p); p0 = p; st = st2;
+    }));
+    return { docas, st, p0 };
+  }
+  function skusSpecialitu(T, pred) {
+    if (hra.zostava.length) return false;
+    const m = predM(T), kolo = Math.floor(m / 200) + 1, vKole = m - (kolo - 1) * 200, tema = temaKola(kolo);
+    if (!tema || !tema.length) return false;
+    if (hra.slotKolo !== kolo) { hra.slotKolo = kolo; hra.slotJ = 0; }
+    if (hra.slotJ) return false;
+    const okno = tema.length === 1 ? [45, 145] : [35, 110];
+    if (vKole > okno[1]) { hra.slotJ = 1; return false; }
+    const zaciatok = (kolo - 1) * 200, koniec = kolo * 200 - 22, sklon = Math.max(0.5, hra.vCiel);
+    const najskor = p => zaciatok + (p.typ === 'sane' ? 42 : 30);
+    const mimo = r => r.docas.some(p => { const mm = predM(p.T); return mm > koniec || mm < najskor(p); });
+    let casti = null, r = null;
+    // Až 8 pokusov: medzery v sérii (a pri chaose dvojica trojíc) sú náhodné, tesné kolo skúsi kratšie rozloženie
+    for (let pokus = 0; pokus < 8 && !r; pokus++) {
+      casti = clenoviaTemy(tema);
+      let q = rozlozSeriu(casti, T, pred);
+      const zac = predM(q.docas[0].T), min0 = najskor(q.docas[0]);
+      // posun sa počíta od skutočného času prvého člena (bezpecnyCas ho mohol posunúť za T)
+      if (zac < min0) q = rozlozSeriu(casti, q.docas[0].T + (min0 - zac) / sklon + 0.02, pred);
+      if (!mimo(q)) r = q;
+    }
+    if (!r) {
+      // Neskoršia medzera sériu len posunie ďalej, v tomto kole už nevojde
+      if (tema.length > 1) {
+        const t1 = tema.slice(0, 1); t1.nova = false; hra.temy[kolo] = t1;
+        if (hra.uroven === kolo) elKoloHud.textContent = 'Kolo ' + hra.uroven + ikonyKola(kolo);
+        return skusSpecialitu(T, pred);
+      }
+      hra.slotJ = 1; return false;
+    }
+    // Vojde. Pred oknom počká na ďalšiu medzeru, len keď za sériou ostane rezerva aspoň 3,5 s behu (jedna bežná
+    // prekážka medzitým sériu posunie najviac asi o 2,9 s)
+    if (predM(r.docas[0].T) - zaciatok < okno[0] && koniec - predM(r.p0.T) > 3.5 * sklon) return false;
+    for (const p of r.docas) { if (p.typ === 'sane') hra.posledneSane = p.T; hra.plan.push(p); }
+    hra.posledny = r.p0; hra.slotJ = 1;
+    hra.tesne = r.st.tesne; hra.vystrahaDo = r.st.vystrahaDo; hra.gulePlan = r.st.gule;
+    const sp = casti[casti.length - 1].sp;
+    hra.pokojDo = sp.pokoj ? r.p0.T + sp.pokoj : 0;
+    return true;
+  }
   function naplanuj() {
     while (hra.plan.length < 4) {
       const pred = hra.posledny, zaklad = pred ? pred.T + pred.dur : 0;
-      // v5 (Astra): prvá prekážka až po 2,3 s; pri modrom kapri (opačná reakcia) aspoň 1,4 s odstup,
-      // pri type, ktorý hráč v tomto behu ešte nevidel, aspoň 1,6 s pred ním aj za ním
-      let T = pred ? zaklad + medzera(pred.T) : 2.3;
-      const typ = vyberTyp(T, hra.metre + Math.max(0, T - hra.t) * hra.vCiel), d = TYPY[typ], druh = d.druh || 'skok';
-      // v7 (Astra T11): typ sa za známy považuje až po skutočnom vytvorení, nie pri plánovaní (plán sa pri cieli maže)
-      const novy = !hra.planTypy.has(typ);
-      if (pred && (druh === 'stoj' || pred.druh === 'stoj')) T = Math.max(T, zaklad + 1.4);
-      if (pred && (novy || pred.novy)) T = Math.max(T, zaklad + 1.6);
-      // v7 (Astra T11): pri prasiatku aspoň 1,8 s voľna pred ním aj za ním
-      if (pred && (typ === 'prasa' || pred.typ === 'prasa')) T = Math.max(T, zaklad + 1.8);
-      const p = { typ, druh, T, novy, dur: d.dur || 0.05, k: typ === 'gula' ? kGule(T) : (d.k || 1), varovane: false };
-      if (typ === 'sane') hra.posledneSane = T;
+      // v5 (Astra): prvá prekážka až po 2,3 s
+      const T = pred ? zaklad + medzera(pred.T) : 2.3;
+      if (pred && skusSpecialitu(T, pred)) continue;
+      const typ = vyberTyp(T, predM(T));
+      const [p, st] = bezpecnyCas(typ, T, pred, { tesne: hra.tesne, vystrahaDo: hra.vystrahaDo, gule: hra.gulePlan });
+      hra.tesne = st.tesne; hra.vystrahaDo = st.vystrahaDo; hra.gulePlan = st.gule;
+      if (typ === 'sane') hra.posledneSane = p.T;
       hra.plan.push(p);
       hra.posledny = p;
     }
@@ -874,11 +1072,12 @@
     for (let i = 0; i < hra.plan.length; i++) {
       const p = hra.plan[i], kv = p.k * hra.vCiel, odhad = hra.metre + (p.T - hra.t) * hra.vCiel;
       // Pri palici kola je voľno: nič nedorazí 18 m pred ňou ani 15 m (pri rýchlosti 1,2 s) za ňou, sane ani 32 m za ňou
-      if (odhad >= hra.cielKola - 18 && odhad <= hra.cielKola + (p.typ === 'sane' ? 32 : Math.max(15, 1.2 * hra.vCiel))) { hra.plan.splice(i--, 1); continue; }
+      // v10: vyhodená prekážka zo špeciality ju zruší (pochvala nebude)
+      if (odhad >= hra.cielKola - 18 && odhad <= hra.cielKola + (p.typ === 'sane' ? 32 : Math.max(15, 1.2 * hra.vCiel))) { zrus(p); hra.plan.splice(i--, 1); continue; }
       // v7 (Astra T11): pred kométou (735 m) a počas nej je voľno: nič nedorazí medzi 710 a 790 m, sane medzi 690 a 800 m;
       // od štartu kométy nič nedorazí skôr ako 1,3 s po konci jej preletu
-      if ((hra.kometa === 0 || hra.kometa === 1) && odhad >= (p.typ === 'sane' ? 690 : 710) && odhad <= (p.typ === 'sane' ? 800 : 790)) { hra.plan.splice(i--, 1); continue; }
-      if (p.T < hra.kometaDoT + 1.3) { hra.plan.splice(i--, 1); continue; }
+      if ((hra.kometa === 0 || hra.kometa === 1) && odhad >= (p.typ === 'sane' ? 690 : 710) && odhad <= (p.typ === 'sane' ? 800 : 790)) { zrus(p); hra.plan.splice(i--, 1); continue; }
+      if (p.T < hra.kometaDoT + 1.3) { zrus(p); hra.plan.splice(i--, 1); continue; }
       if (p.typ === 'sane') {
         const lead = obmedz((VIDNO - 1.5 - E1) / hra.vCiel, 0.55, 1);
         if (hra.t >= p.T - lead - 0.7) { vytvorSane(p, lead); hra.plan.splice(i--, 1); }
@@ -889,8 +1088,9 @@
       // nikdy skôr ako 1,3 s pred stretom a podľa možnosti aspoň 0,3 s pred príletom. Modrý kapor ju má až do stretu.
       // Prostredník v snehu dostane odznak len vtedy, keď by bol na obrazovke kratšie ako 1,05 s pred stretom
       if ((TYPY[p.typ].letec || (p.typ === 'prst' && (VIDNO - E1) / kv < 1.05)) && !p.varovane) {
-        // v7: prasiatko má výstrahu 1,3 s pred stretom a ako modrý kapor až do stretu
-        const lead = (p.typ === 'gula' && hra.guleVar < 2) || p.typ === 'prasa' ? 1.3 : p.typ === 'kapor' ? 1.2 : 1.1;
+        // v7: prasiatko má výstrahu 1,3 s pred stretom a ako modrý kapor až do stretu. v10: ostatné gule 1,15 s; či je guľa
+        // prvá alebo druhá v behu, určil plánovač (aby výstrahy nikdy nešli cez seba)
+        const lead = leadVystrahy(p.typ, p.prva);
         const tw = Math.max(p.T - 1.3, Math.min(ts - 0.3, p.T - lead));
         if (hra.t >= tw) { p.varovane = true; varuj(p, p.typ === 'kapor' || p.typ === 'prasa' ? p.T - 0.15 : Math.max(ts, tw + 0.35)); }
       }
@@ -898,8 +1098,12 @@
     }
     if (hra.plan.length < 4) naplanuj();
   }
+  const zrus = p => { if (p.ser) p.ser.zrusena = true; };
   function varuj(p, doCas) {
     zvuk.pip();
+    // v10: meno novej špeciality pod oznamom zmizne hneď pri prvej výstrahe
+    const tm = elOznam.querySelector('.tema');
+    if (tm) tm.remove();
     // v7: pri prvom prasiatku behu nesie výstraha aj nápis PRESKOČ ALEBO PODBEHNI (04-kresba)
     hra.varovania.push({ y: TYPY[p.typ].letec || 0, do: doCas + 0.15, typ: p.typ, T: p.T, od: hra.t,
                          prvy: p.typ === 'prasa' && ++hra.prasaVar === 1 });
@@ -907,7 +1111,7 @@
     if (p.typ === 'kaporC') kandidat('h39', 2, null, true);
   }
   function vytvor(p, x) {
-    const o = { typ: p.typ, k: p.k, x, w: 1, h: 1 }, m = hra.metre;
+    const o = { typ: p.typ, k: p.k, x, w: 1, h: 1, ser: p.ser }, m = hra.metre;
     hra.videne.add(p.typ); hra.planTypy.add(p.typ);
     switch (p.typ) {
       case 'darcek': o.h = nahoda(0.75, 1.02); o.w = o.h * 1.19; o.farba = farbaDarceka(); o.pop = m > 40 && Math.random() < 0.35; o.popT = 0; break;
@@ -930,7 +1134,7 @@
   function vytvorSane(p, lead) {
     const xd = E1 + lead * hra.vCiel, sx = VIDNO + 2.5;
     hra.prekazky.push({ typ: 'sane', k: 1, x: sx - 0.31, w: 0.62, h: 0.62, y: GULA_Y, sx, u: (sx - xd) / 0.7,
-                        tDrop: p.T - lead, pusteny: false, tp: 0, dopad: false });
+                        tDrop: p.T - lead, pusteny: false, tp: 0, dopad: false, ser: p.ser });
     hra.videne.add('sane'); hra.planTypy.add('sane');
     zvuk.hoho();
   }
@@ -984,6 +1188,11 @@
       }
       if (o.x + o.w >= ex0 || (o.typ === 'sane' && !o.pusteny)) continue;
       o.prejdena = true;
+      // v10: po poslednej prekážke celej špeciality krátka pochvala s ikonou špeciality pri elfovi
+      if (o.ser && ++o.ser.preslo === o.ser.n && !o.ser.zrusena) {
+        hra.temyHotove++; zvuk.iskra(); bonus(o.ser.pochvala, o.ser.ikona);
+        pridajCastice(5, X_ELF + 0.9, hra.y + 1.4, 0.5, 2.5, 1, 3, 0.5, 0.07, '#ffd65a');
+      }
       hra.seria++; hra.najSeria = Math.max(hra.najSeria, hra.seria);
       ukazSeriu();
       const d = o.minD === undefined ? 9 : o.minD;
@@ -1175,7 +1384,7 @@
     const s = hra.stav;
     hra.hod += dt;
     if (s === 'beh') {
-      hra.t += dt; hra.vCiel = interp(RYCHLOST, hra.t, 1); hra.rozbeh += dt;
+      hra.t += dt; hra.vCiel = Math.max(interp(RYCHLOST, hra.t, 1), vPoMetroch(hra.metre)); hra.rozbeh += dt;
       hra.v = hra.vCiel * hladko(Math.min(1, hra.rozbeh / 0.8));
     } else if (s === 'stoziar') hra.v = 0;
     else { hra.v *= Math.exp(-5 * dt); if (hra.v < 0.05) hra.v = 0; }
@@ -1236,6 +1445,7 @@
     } else if (s === 'stoziar') {
       // Chyt za 0,25 s, držanie do c.drz, zošuchnutie 0,45 s, potom ďalšie kolo s inou dennou dobou
       const c = hra.ciel, u = hra.hod - c.t0;
+      if (!c.ohlas && u >= c.drz - 0.2) { c.ohlas = true; ohlasTemu(hra.uroven + 1); }
       if (u < 0.25) hra.y = c.y0 + (c.yChyt - c.y0) * hladko(u / 0.25);
       else if (u < c.drz) hra.y = c.yChyt;
       else if (u < c.drz + 0.45) hra.y = c.yChyt * (1 - hladko((u - c.drz) / 0.45));
@@ -1243,7 +1453,7 @@
         hra.y = 0; hra.vy = 0; hra.naZemi = true; hra.stav = 'beh'; hra.ciel = null;
         hra.uroven++; hra.cielKola += 200; hra.rozbeh = 0;
         hra.paletaOd = hra.paleta; hra.paleta = (hra.uroven - 1) % 5; hra.paletaT = hra.hod;
-        elKoloHud.textContent = 'Kolo ' + hra.uroven;
+        elKoloHud.textContent = 'Kolo ' + hra.uroven + ikonyKola(hra.uroven);
       }
     } else if (s === 'pad') {
       hra.tPad += dt; hra.uhol = -Math.min(1, hra.tPad / 0.35) * 1.55;
@@ -2511,7 +2721,8 @@
     zvuk.hudbaStart(hra.piesen);
     napoveda.classList.remove('skry');
     elMetre.textContent = '0 m'; elKoloHud.textContent = 'Kolo 1';
-    elRekord.textContent = rekord > 0 ? 'Rekord ' + rekord + ' m' : '';
+    // v10: kým nový rekord nie je, ukáže sa rekord z predchádzajúcej verzie ako starý rekord
+    elRekord.textContent = rekord > 0 ? 'Rekord ' + rekord + ' m' : rekordV9 > 0 ? 'Starý rekord ' + rekordV9 + ' m' : '';
     elVyzvaHud.textContent = 'Výzva ' + vyzva + ' m';
     elVyzvaHud.classList.toggle('skryte', !(vyzva > 0));
     elPauza.classList.remove('ukaz'); pauzaIkona(false);
@@ -2565,7 +2776,7 @@
     if (prvyKoniec) { poslednyKoniec = kolo; pocitaj('vianocna-hra-koniec'); }
     skryPasku(); podvodCislo = null;
     const m = Math.floor(hra.metre), predtym = hra.rekordStart, novy = m > rekord;
-    if (novy) { rekord = m; uloz('rekord', m); }
+    if (novy) { rekord = m; uloz('rekord10', m); }
     zvuk.trombon(0.15);
     $('santaVeta').textContent = HLASKY[hra.vetaKonca] || '';
     // v9: číslo s jednotkou, kolo s číslom a sériu s hviezdičkou spája nezlomiteľná medzera,
@@ -2573,6 +2784,8 @@
     let v = m + ' m · kolo ' + hra.uroven;
     if (novy && predtym > 0) v += ' · nový rekord!';
     else if (rekord > m) v += ' · rekord ' + rekord + ' m';
+    // v10: starý rekord z predchádzajúcej verzie ostáva na výsledku, kým ho nový rekord neprekoná
+    if (rekordV9 > rekord) v += ' · starý rekord ' + rekordV9 + ' m';
     if (vyzva > 0) v += m >= vyzva ? ' · výzva splnená' : ' · do splnenia výzvy chýbalo ' + (vyzva - m) + ' m';
     // v5 (Astra): po páde najlepšia séria behu, od piatich prekážok aj s hviezdičkou
     if (hra.najSeria > 0) v += ' · najlepšia séria ' + hra.najSeria + (hra.najSeria >= 5 ? ' ★' : '');
@@ -2654,7 +2867,9 @@
   // Poradie dôležitosti bonusov na výsledku; text sa porovnáva od začiatku (tajomstvo má za dvojbodkou meno).
   // Tajomstvo Zlatá čiapka (prvý kilometer) váži ako Zlatá čiapka, aby ho štyri a viac bonusov neschovali
   // do „+ ďalšie“ (živá skúška 17. 12.: Kapor má voľno a Zlé oddelenie boli celé, čiapka nie).
-  const PORADIE_BONUSOV = ['Nový rekord!', 'Výzva splnená!', 'Zlatá čiapka!', 'Tajomstvo', 'Prasiatko', 'O chlp!'];
+  // v10: pochvaly za špeciality idú pred O chlp! v poradí špecialít
+  const PORADIE_BONUSOV = ['Nový rekord!', 'Výzva splnená!', 'Zlatá čiapka!', 'Tajomstvo', 'Prasiatko',
+                           ...SPECIALITY.map(s => s.pochvala), 'O chlp!'];
   function bonusyNaKonci(z) {
     const p = new Map();
     for (const b of z) p.set(b.text, (p.get(b.text) || 0) + 1);
@@ -2681,7 +2896,8 @@
   let koniecM = 0, zapisane = true;
   function citajTab() {
     let t;
-    try { t = JSON.parse(citaj('tabulka') || '[]'); } catch (err) { t = []; }
+    // v10: nová verzia má vlastnú tabuľku (stará ostáva v telefóne pod pôvodným kľúčom)
+    try { t = JSON.parse(citaj('tabulka10') || '[]'); } catch (err) { t = []; }
     if (!Array.isArray(t)) return [];
     t = t.filter(z => z && Number.isFinite(z.m) && z.m >= 0 && typeof z.meno === 'string' && z.meno.length <= 14
                       && typeof z.prez === 'string' && z.prez.length <= 40)
@@ -2696,7 +2912,7 @@
       pouzite.add(z.prez);
       zmena = true;
     }
-    if (zmena) uloz('tabulka', JSON.stringify(t));
+    if (zmena) uloz('tabulka10', JSON.stringify(t));
     return t;
   }
   function kresliTab(tab, novy) {
@@ -2721,7 +2937,7 @@
     tab.push(zaznam);
     tab.sort((a, b) => b.m - a.m || (a.t || 0) - (b.t || 0));
     const top = tab.slice(0, 5);
-    if (uloz('tabulka', JSON.stringify(top))) pocitaj('vianocna-hra-rekord-zapis');
+    if (uloz('tabulka10', JSON.stringify(top))) pocitaj('vianocna-hra-rekord-zapis');
     elMenoForm.hidden = true; elTip.hidden = false;
     kresliTab(top, top.indexOf(zaznam));
     zvuk.odomkni();
@@ -2736,7 +2952,7 @@
   elZnova.addEventListener('click', e => { e.stopPropagation(); zvuk.odomkni(); start(); });
   elVyzvi.addEventListener('click', async e => {
     e.stopPropagation();
-    const url = location.href.split('#')[0] + '#vyzva=' + rekord;
+    const url = location.href.split('#')[0] + '#vyzva=' + rekord + '&v=10';
     const text = 'Môj rekord v Santovej hre je ' + rekord + ' m. Prekonáš ho? 🎄';
     if (navigator.share) {
       try { await navigator.share({ text, url }); return; }
@@ -2843,6 +3059,10 @@
       // v7: posun sveta, čas behu, kométa a plán prekážok (typ, čas príchodu k elfovi)
       posun: hra.posun, t: hra.t, kometa: hra.kometa, kometaHod: hra.kometaHod, kometaDoT: hra.kometaDoT,
       plan: hra.plan.map(p => [p.typ, +p.T.toFixed(3)]),
+      // v10: cieľová rýchlosť, rekord starej verzie, témy kôl ([špecialita, podoba]), zvládnuté špeciality, ohlásené
+      // novinky, text HUD kola a plán so značkou špeciality
+      vCiel: hra.vCiel, rekordV9, temy: Array.from(hra.temy, t => t ? t.map(x => [x.i, x.v]) : null), temyHotove: hra.temyHotove,
+      ohlasene: hra.ohlasene, koloHud: elKoloHud.textContent, planSer: hra.plan.map(p => p.ser ? p.ser.meno : ''),
       varovania: hra.varovania.map(w => w.typ),
       seria: hra.seria, najSeria: hra.najSeria, chlpT: hra.chlpT, snehT: hra.snehT, lekarT: hra.lekarT, zaseknutaVlajka: !!(hra.ciel && hra.ciel.zaseknutaVlajka),
       vlajkaVyska: hra.ciel && hra.ciel.typ === 'palica' ? +vyskaVlajky(hra.hod - hra.ciel.t0, hra.ciel.zaseknutaVlajka).toFixed(3) : null,
