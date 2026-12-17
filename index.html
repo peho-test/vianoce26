@@ -2265,7 +2265,7 @@
   elPreskoc.addEventListener('click', e => { e.stopPropagation(); koniecNacitania(); });
 
   // --- v7 (Peťo TG 16. 12. 22:42, Astra T11 §4): počítadlo hrania, obrázkový pixel GoatCounter ---
-  // Len štyri pevné udalosti s predponou qr. Neposiela adresu stránky, skóre, mená, prezývky ani identifikátor hráča.
+  // Len štyri pevné udalosti s predponou vianocna-hra a pevným názvom hry (Peťo TG 17. 12. 7:53). Neposiela adresu stránky, skóre, mená, prezývky ani identifikátor hráča.
   // Automatizovaný prehliadač (navigator.webdriver) nepošle nič; testy nastavia window.QR_POCITADLO a požiadavky zachytia.
   // Chyba siete alebo zablokovaný pixel hru nezastaví a požiadavka sa neopakuje.
   const POCITADLO = 'holpeto';
@@ -2275,7 +2275,7 @@
       if (!kod || !/^[a-z0-9-]+$/.test(kod)) return;
       const img = new Image();
       img.referrerPolicy = 'no-referrer'; img.onerror = () => {};
-      img.src = `https://${kod}.goatcounter.com/count?p=${encodeURIComponent(udalost)}&e=true&rnd=${Math.random().toString(36).slice(2, 8)}`;
+      img.src = `https://${kod}.goatcounter.com/count?p=${encodeURIComponent(udalost)}&t=${encodeURIComponent('Vianočná hra (pozdrav s QR)')}&e=true&rnd=${Math.random().toString(36).slice(2, 8)}`;
     } catch (e) { /* počítadlo nesmie nikdy zastaviť hru */ }
   }
   // poslednyKoniec: koniec kola sa počíta raz; cakaH56: Santova veta po zápise do tabuľky čaká na voľný hlas
@@ -2287,7 +2287,7 @@
   function otvor() {
     if (otvorena || obrazovka !== 'pohladnica') return;
     otvorena = true;
-    pocitaj('qr-otvorena');
+    pocitaj('vianocna-hra-otvorena');
     zvuk.odomkni();
     elKartaBox.classList.add('otvorena'); elPokyn.classList.add('skryte');
     setTimeout(() => { elKartaBox.classList.add('vyskocila'); zvuk.boing(); zvuk.zvoncek(0.3); }, 700);
@@ -2327,7 +2327,7 @@
     // Nový beh rozprávanú hlášku nechá dohovoriť a ticho medzi hláškami beží ďalej
     const dohovara = zvuk.hovori();
     novyBeh();
-    pocitaj('qr-hra-zaciatok');
+    pocitaj('vianocna-hra-zaciatok');
     cakaH56 = null;
     zvuk.nastavTempo(112);
     zvuk.hudbaStart(hra.piesen);
@@ -2382,7 +2382,7 @@
 
   // Volá ju krok() z hernej časti, keď elf dopadne a vstane
   function ukazKoniec() {
-    if (poslednyKoniec !== kolo) { poslednyKoniec = kolo; pocitaj('qr-hra-koniec'); }
+    if (poslednyKoniec !== kolo) { poslednyKoniec = kolo; pocitaj('vianocna-hra-koniec'); }
     const m = Math.floor(hra.metre), predtym = hra.rekordStart, novy = m > rekord;
     if (novy) { rekord = m; uloz('rekord', m); }
     zvuk.trombon(0.15);
@@ -2445,8 +2445,8 @@
 
   // --- v6: tabuľka rekordov len v tomto telefóne (localStorage), mená sa vkladajú vždy ako text ---
   // Santa meno prečiarkne, pridá prezývku a povie „No určite.“ Skutočné meno ostáva čitateľné.
-  const PREZYVKY = ['Marha jedna', 'Malý pindík', 'Kotvoš', 'Lenivý sobík', 'Kapor v teplákoch', 'Elf na dávkach',
-                    'Šampión gauča', 'Punčový mudrc', 'Sob na brigáde', 'Pernikový tréner'];
+  const PREZYVKY = ['Marha jedna', 'Malý pindík', 'Snehuliak bez mrkvy', 'Tretí policajt', 'Bača bez ovečky', 'Dospelý Móricko',
+                    'Fero z krčmy', 'Papučiak', 'Uteká pred svokrou', 'Po tretej borovičke', 'Dobrovoľný hasič', 'Šéf bez šajnu'];
   let koniecM = 0, zapisane = true;
   function citajTab() {
     let t;
@@ -2478,7 +2478,7 @@
     tab.push(zaznam);
     tab.sort((a, b) => b.m - a.m || (a.t || 0) - (b.t || 0));
     const top = tab.slice(0, 5);
-    if (uloz('tabulka', JSON.stringify(top))) pocitaj('qr-rekord-zapis');
+    if (uloz('tabulka', JSON.stringify(top))) pocitaj('vianocna-hra-rekord-zapis');
     elMenoForm.hidden = true; elTip.hidden = false;
     kresliTab(top, top.indexOf(zaznam));
     zvuk.odomkni();
