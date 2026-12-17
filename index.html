@@ -186,8 +186,23 @@
   .riadok .tlacidlo { min-width: 160px; }
   .zdielanie { min-height: 1.3em; font-size: 1rem; color: #f4c430; }
   /* v6: bonusy behu, zápis mena a tabuľka piatich najlepších (len v tomto telefóne): meno prečiarknuté, vedľa Santova prezývka */
-  .bonusy[hidden], .menoForm[hidden], .tabulka[hidden] { display: none; }
+  .bonusy[hidden], .menoForm[hidden], .tabulka[hidden], .paska[hidden] { display: none; }
   .bonusy { font-size: .98rem; color: #f4c430; max-width: 34ch; }
+  /* v8 (QR17 c): Santov krajčírsky meter pod číslom výsledku, nakreslený len v CSS; číslo je na chvíľu menšie a červenkasté */
+  .vysledok .cislo { position: relative; display: inline-block; }
+  .vysledok.podvod .cislo { color: #ff8a7a; }
+  .vysledok.podvod .cislo::after { content: ""; position: absolute; left: -16px; right: -16px; bottom: -9px; height: 11px; border-radius: 2px;
+      background: repeating-linear-gradient(90deg, rgba(40,26,6,.85) 0 1px, transparent 1px 6px) top / 100% 5px no-repeat, #f4d03f;
+      box-shadow: 0 2px 3px rgba(0,0,0,.45); transform-origin: 0 50%; pointer-events: none;
+      animation: meterPad .35s cubic-bezier(.3,1.4,.5,1) both; }
+  @keyframes meterPad { from { opacity: 0; transform: translate(-34px, -30px) rotate(-38deg); } to { opacity: 1; transform: rotate(-4deg); } }
+  /* v8 (QR17 d): výplatná páska ako pokladničný bloček; po Santovom podvode ten istý riadok nesie zamietnutú reklamáciu */
+  .paska { margin: 0; font-size: .95rem; max-width: 34ch; }
+  .paska.podvod { color: #ff8a7a; font-style: italic; }
+  .paska.vyplata { color: #10261e; background: #f6efe2; padding: 5px 12px 7px; border-radius: 3px; font-size: .9rem; line-height: 1.35;
+                   font-family: "Courier New", Courier, monospace; box-shadow: 0 2px 6px rgba(0,0,0,.35); transform: rotate(-1deg); }
+  .paska.vyplata::before { content: "VÝPLATNÁ PÁSKA"; display: block; font-size: .72rem; letter-spacing: .14em; margin-bottom: 3px;
+                           border-bottom: 1px dashed rgba(16,38,30,.6); }
   .menoForm { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; max-width: min(92vw, 420px); }
   .menoForm label { width: 100%; font-size: 1.02rem; font-weight: 600; color: #f4c430; }
   .menoForm input { font: inherit; font-size: 16px; width: min(50vw, 210px); min-height: 46px; padding: 8px 12px; border-radius: 10px;
@@ -214,7 +229,7 @@
     .koniec h1 { font-size: 1.3rem; }
     .tlacidlo { min-height: 46px; padding: 8px 24px; }
   }
-  @media (prefers-reduced-motion: reduce) { .sneh { display: none; } .darcek, .pokyn, .napoveda, .santa.mluvi, .gesto .hlava.smiech { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .sneh { display: none; } .darcek, .pokyn, .napoveda, .santa.mluvi, .gesto .hlava.smiech, .vysledok.podvod .cislo::after { animation: none; } }
 </style>
 </head>
 <body data-obrazovka="nacitanie">
@@ -288,6 +303,7 @@
   <h1>Veselé Vianoce</h1>
   <p class="santa-veta" id="santaVeta"></p>
   <p class="vysledok" id="vysledok">Výsledok: 0 m</p>
+  <p class="paska" id="paska" hidden></p>
   <p class="bonusy" id="bonusy" hidden></p>
   <p class="tajomstva" id="tajomstva">Tajomstvá 0 z 6</p>
   <p class="tip" id="tip"></p>
@@ -2280,6 +2296,8 @@
   }
   // poslednyKoniec: koniec kola sa počíta raz; cakaH56: Santova veta po zápise do tabuľky čaká na voľný hlas
   let poslednyKoniec = -1, cakaH56 = null;
+  // v8 (QR17 c a d): riadok výsledku s číslom na Santov meter a riadok výplatnej pásky
+  const elVysledok = $('vysledok'), elPaska = $('paska');
 
   // --- pohľadnica ---
   const elKartaBox = $('kartaBox'), elPokyn = $('pokyn'), elVianoce = $('vianoce'), elHraj = $('hraj');
@@ -2338,6 +2356,7 @@
     elVyzvaHud.classList.toggle('skryte', !(vyzva > 0));
     elPauza.classList.remove('ukaz'); pauzaIkona(false);
     elZnova.classList.add('skryte'); elVyzvi.classList.add('skryte'); elZdiel.textContent = '';
+    skryPasku(); elVysledok.classList.remove('podvod'); podvodCislo = null;
     elOznam.classList.remove('ukaz'); santa.oznamDo = 0;
     // v6 (QR15 a): pásik tajomstva nájdeného na pohľadnici sa do behu neprenesie
     banner.classList.remove('ukaz'); santa.bannerDo = 0;
@@ -2382,7 +2401,9 @@
 
   // Volá ju krok() z hernej časti, keď elf dopadne a vstane
   function ukazKoniec() {
-    if (poslednyKoniec !== kolo) { poslednyKoniec = kolo; pocitaj('vianocna-hra-koniec'); }
+    const prvyKoniec = poslednyKoniec !== kolo;
+    if (prvyKoniec) { poslednyKoniec = kolo; pocitaj('vianocna-hra-koniec'); }
+    skryPasku(); podvodCislo = null;
     const m = Math.floor(hra.metre), predtym = hra.rekordStart, novy = m > rekord;
     if (novy) { rekord = m; uloz('rekord', m); }
     zvuk.trombon(0.15);
@@ -2393,7 +2414,22 @@
     if (vyzva > 0) v += m >= vyzva ? ' · výzva splnená' : ' · do splnenia výzvy chýbalo ' + (vyzva - m) + ' m';
     // v5 (Astra): po páde najlepšia séria behu, od piatich prekážok aj s hviezdičkou
     if (hra.najSeria > 0) v += ' · najlepšia séria ' + hra.najSeria + (hra.najSeria >= 5 ? ' ★' : '');
-    $('vysledok').textContent = v;
+    // v8 (QR17 c): pri každom treťom osobnom rekorde v tomto telefóne Santa skúsi výsledok skrátiť krajčírskym metrom.
+    // Na 0,6 s ukáže o 2 až 4 m menej; rekord, tabuľka aj výzva berú vždy skutočné metre.
+    const zvysok = v.slice(String(m).length);
+    let podvod = null, vyplata = '';
+    if (prvyKoniec && novy && predtym > 0) {
+      pocetRekordov++; uloz('rekordy', pocetRekordov);
+      if (pocetRekordov % 3 === 0) podvod = Math.max(0, m - (2 + Math.floor(Math.random() * 3)));
+    }
+    // v8 (QR17 d): každý druhý beh dlhší ako 100 m dostane výplatnú pásku; keď Santa podvádza, páska počká
+    if (prvyKoniec && m > 100) {
+      pocetNad100++; uloz('nad100', pocetNad100);
+      if (pocetNad100 % 2 === 0 && podvod === null) vyplata = textVyplaty(m);
+    }
+    podvodCislo = podvod;
+    ukazVysledok(podvod === null ? m : podvod, zvysok, podvod !== null);
+    if (vyplata) { elPaska.textContent = vyplata; elPaska.className = 'paska vyplata'; elPaska.hidden = false; }
     $('tajomstva').textContent = 'Tajomstvá ' + najdene.length + ' z ' + POCET_TAJOMSTIEV;
     const chyba = Object.keys(TAJOMSTVA).filter(k => !najdene.includes(k));
     elTip.textContent = chyba.length ? 'Tip: ' + TAJOMSTVA[chyba[Math.floor(Math.random() * chyba.length)]][1]
@@ -2413,6 +2449,15 @@
     $('koniec').scrollTop = 0; // v6: koniec je dlhší a dá sa posúvať; každý nový koniec začína hore pri výsledku
     ukaz('koniec', 'hra');
     const k = kolo;
+    if (podvod !== null) {
+      zvuk.fuk(); // meter vypadne Santovi z rukáva
+      setTimeout(() => {
+        if (k !== kolo || obrazovka !== 'koniec') return;
+        ukazVysledok(m, zvysok, false);
+        elPaska.textContent = 'Santova reklamácia zamietnutá. Platí ' + m + ' m.'; elPaska.className = 'paska podvod'; elPaska.hidden = false;
+        zvuk.pip();
+      }, 600);
+    } else if (vyplata) setTimeout(() => { if (k === kolo && obrazovka === 'koniec') zvuk.cink(); }, 700);
     // najprv úškľabok; keď ruka vyletí hore, elf sa rozosmeje (každé tretie kolo vyplazí jazyk)
     tvar(0); elBusta.classList.remove('smiech');
     setTimeout(() => { if (k === kolo && obrazovka === 'koniec') { tvar(kolo % 3 === 0 ? 2 : 1); elBusta.classList.add('smiech'); } }, 550);
@@ -2421,6 +2466,25 @@
       elZnova.classList.remove('skryte'); elVyzvi.classList.remove('skryte');
       if (!zapisane) elMenoForm.hidden = false;
     }, 1100);
+  }
+
+  // --- v8 (QR17 c a d): počty v pamäti telefónu ako rekord; keď zápis nejde (súkromné okno), rátajú sa aspoň do zatvorenia stránky ---
+  let pocetRekordov = parseInt(citaj('rekordy') || '0', 10) || 0, pocetNad100 = parseInt(citaj('nad100') || '0', 10) || 0;
+  let podvodCislo = null; // číslo, ktorým Santa na tomto konci skúsil skrátiť výsledok (ostáva aj po oprave), inak null
+  function ukazVysledok(cislo, zvysok, podvod) {
+    const sp = document.createElement('span');
+    sp.className = 'cislo'; sp.textContent = String(cislo);
+    elVysledok.textContent = '';
+    elVysledok.appendChild(sp); elVysledok.appendChild(document.createTextNode(zvysok));
+    elVysledok.classList.toggle('podvod', podvod);
+  }
+  function skryPasku() { elPaska.hidden = true; elPaska.textContent = ''; elPaska.className = 'paska'; }
+  function textVyplaty(m) {
+    if (m >= 1000) return 'Odpracovaný kilometer. Trinásty plat v čokoládových minciach, daň už Santa zjedol.';
+    if (m >= 900) return 'Odpracované ' + m + ' m. Výplata zadržaná pre podozrenie z dopingu.';
+    if (m >= 600) return 'Odpracované ' + m + ' m. Vyplatené 2 mandarínky. Tretiu si Santa strhol na odvody.';
+    if (m >= 300) return 'Odpracované ' + m + ' m. Vyplatené 2 mandarínky.';
+    return 'Odpracované ' + m + ' m. Vyplatená 1 mandarínka a pochvala.';
   }
 
   // Poradie dôležitosti bonusov na výsledku; text sa porovnáva od začiatku (tajomstvo má za dvojbodkou meno).
@@ -2445,16 +2509,29 @@
 
   // --- v6: tabuľka rekordov len v tomto telefóne (localStorage), mená sa vkladajú vždy ako text ---
   // Santa meno prečiarkne, pridá prezývku a povie „No určite.“ Skutočné meno ostáva čitateľné.
-  const PREZYVKY = ['Marha jedna', 'Malý pindík', 'Snehuliak bez mrkvy', 'Tretí policajt', 'Bača bez ovečky', 'Dospelý Móricko',
-                    'Fero z krčmy', 'Papučiak', 'Uteká pred svokrou', 'Po tretej borovičke', 'Dobrovoľný hasič', 'Šéf bez šajnu'];
+  // v8: Peťov zoznam zo 17. 12. doslova, len s diakritikou: krátke podpichnutie, nie vynútený dvojzmysel
+  const PREZYVKY = ['Marha jedna', 'Kotva', 'Malý pindík', 'Princeznička', 'Chudáčik', 'Popletené nožičky', 'Slimák',
+                    'Nebolo to zlé', 'Ej, bujak som ja, bujak', 'Trkvas', 'Polepetko', 'Katanga', 'Faketaxi', 'Vytrestaný'];
   let koniecM = 0, zapisane = true;
   function citajTab() {
     let t;
     try { t = JSON.parse(citaj('tabulka') || '[]'); } catch (err) { t = []; }
     if (!Array.isArray(t)) return [];
-    return t.filter(z => z && Number.isFinite(z.m) && z.m >= 0 && typeof z.meno === 'string' && z.meno.length <= 14
-                         && typeof z.prez === 'string' && z.prez.length <= 40)
-            .sort((a, b) => b.m - a.m || (a.t || 0) - (b.t || 0)).slice(0, 5);
+    t = t.filter(z => z && Number.isFinite(z.m) && z.m >= 0 && typeof z.meno === 'string' && z.meno.length <= 14
+                      && typeof z.prez === 'string' && z.prez.length <= 40)
+         .sort((a, b) => b.m - a.m || (a.t || 0) - (b.t || 0)).slice(0, 5);
+    // v8: starý záznam s prezývkou spred zmeny (napr. Lenivý sobík) dostane novú, ktorá v tabuľke ešte nie je, a tabuľka sa uloží
+    const pouzite = new Set(t.map(z => z.prez).filter(p => PREZYVKY.includes(p)));
+    let zmena = false;
+    for (const z of t) {
+      if (PREZYVKY.includes(z.prez)) continue;
+      const volne = PREZYVKY.filter(p => !pouzite.has(p)), v = volne.length ? volne : PREZYVKY;
+      z.prez = v[Math.floor(Math.random() * v.length)];
+      pouzite.add(z.prez);
+      zmena = true;
+    }
+    if (zmena) uloz('tabulka', JSON.stringify(t));
+    return t;
   }
   function kresliTab(tab, novy) {
     elTabulka.textContent = '';
@@ -2564,6 +2641,29 @@
     if (e.detail > 0) elZvuk.blur();
   });
 
+  // --- v8 (Peťo TG 17. 12. 8:29 UTC): čas hry po dňoch ako pásma 1, 3, 5, 10 a 20 minút ---
+  // otvorena-N min: stránka je otvorená a na obrazovke; hrane-N min: len samotný beh elfa, bez pauzy, pohľadnice a konca.
+  // Každá udalosť odíde najviac raz za otvorenie stránky. Skrytá stránka (zamknutý telefón, iná appka) čas nepočíta
+  // a jeden krok hodín pridá najviac 2 s, aby uspaný časovač po návrate nepridal skok.
+  const PRAHY_MIN = [1, 3, 5, 10, 20];
+  let casOtvorene = 0, casHrane = 0, casPosledny = performance.now();
+  const odoslaneCas = new Set();
+  function hodinyCasu() {
+    const teraz = performance.now(), d = Math.min(2000, Math.max(0, teraz - casPosledny));
+    casPosledny = teraz;
+    if (document.visibilityState !== 'visible') return;
+    casOtvorene += d;
+    if (obrazovka === 'hra' && !hra.pauza && (hra.stav === 'beh' || hra.stav === 'stoziar')) casHrane += d;
+    for (const p of PRAHY_MIN) {
+      for (const [druh, t] of [['otvorena', casOtvorene], ['hrane', casHrane]]) {
+        const u = 'vianocna-hra-' + druh + '-' + p + 'min';
+        if (t >= p * 60000 && !odoslaneCas.has(u)) { odoslaneCas.add(u); pocitaj(u); }
+      }
+    }
+  }
+  setInterval(hodinyCasu, 1000);
+  document.addEventListener('visibilitychange', () => { casPosledny = performance.now(); });
+
   // --- skúšobný pohľad do stavu (len na čítanie) ---
   window.vianoce26 = Object.freeze({
     stav: () => ({
@@ -2588,7 +2688,12 @@
       bonusy: hra.bonusy.map(b => b.text), ikony: hra.ikony.length,
       oznam: elOznam.classList.contains('ukaz') ? elOznam.textContent : '', banner: banner.classList.contains('ukaz'),
       tabulka: citajTab().map(z => [z.meno, z.prez, z.m]), menoForm: !elMenoForm.hidden,
-      santaVeta: $('santaVeta').textContent, bonusyText: elBonusy.hidden ? '' : elBonusy.textContent
+      santaVeta: $('santaVeta').textContent, bonusyText: elBonusy.hidden ? '' : elBonusy.textContent,
+      // v8: výplatná páska alebo zamietnutá reklamácia, Santov podvod s metrom, počty v telefóne a čas hry v ms
+      paska: elPaska.hidden ? '' : elPaska.textContent,
+      paskaDruh: elPaska.hidden ? '' : (elPaska.classList.contains('vyplata') ? 'vyplata' : 'podvod'),
+      podvod: podvodCislo, pocetRekordov, pocetNad100,
+      casOtvorene: Math.round(casOtvorene), casHrane: Math.round(casHrane), casUdalosti: [...odoslaneCas]
     })
   });
 
